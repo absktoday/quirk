@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <persistence version="3.0" xmlns="https://jakarta.ee/xml/ns/persistence" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd">
-    <!-- Define Persistence Unit -->
-    <persistence-unit name="my_persistence_unit">
-        
+    <persistence-unit name="quirkPU" transaction-type="JTA">
+        <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
+        <jta-data-source>jdbc/quirk</jta-data-source>
+        <class>io.absk.quirk.backend.entities.Channel</class>
+        <class>io.absk.quirk.backend.entities.Message</class>
+        <class>io.absk.quirk.backend.entities.Server</class>
+        <class>io.absk.quirk.backend.entities.ServerMember</class>
+        <class>io.absk.quirk.backend.entities.User</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <properties>
+            <!-- EclipseLink-specific (Payara's default JPA provider) -->
+            <property name="eclipselink.logging.level" value="FINE"/>
+            <property name="eclipselink.logging.level.sql" value="FINE"/>
+            <property name="jakarta.persistence.schema-generation.database.action" value="create"/>
+        </properties>
     </persistence-unit>
 </persistence>
