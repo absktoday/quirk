@@ -132,3 +132,10 @@ export function connectChat(channelId: string): WebSocket | null {
 	const wsBase = API_BASE.replace(/^http/, 'ws').replace('/api', '');
 	return new WebSocket(`${wsBase}/ws/chat/${channelId}?token=${token}`);
 }
+
+export function connectVoice(channelId: string): WebSocket | null {
+	const token = getToken();
+	if (!token) return null;
+	const wsBase = API_BASE.replace(/^http/, 'ws').replace('/api', '');
+	return new WebSocket(`${wsBase}/ws/voice/${channelId}?token=${token}`);
+}

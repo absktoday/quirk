@@ -1,0 +1,223 @@
+package io.absk.quirk.backend.websocket;
+
+import io.absk.quirk.backend.auth.JwtUtil;
+import jakarta.inject.Inject;
+import jakarta.json.Json;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonReader;
+import jakarta.websocket.*;
+import jakarta.websocket.server.PathParam;
+import jakarta.websocket.server.ServerEndpoint;
+import java.io.StringReader;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArraySet;
+
+/**
+ * WebSocket endpoint for WebRTC voice signaling.
+ * Connect: ws://host/ws/voice/{channelId}?token={jwt}
+ *
+ * Protocol:
+ *   Client -> Server:
+ *     { "type": "offer",     "to": "userId", "sdp": "..." }
+ *     { "type": "answer",    "to": "userId", "sdp": "..." }
+ *     { "type": "ice",       "to": "userId", "candidate": "..." }
+ *     { "type": "join" }
+ *     { "type": "leave" }
+ *     { "type": "mute",      "muted": true/false }
+ *
+ *   Server -> Client:
+ *     { "type": "peers",     "peers": [ { "id": "...", "username": "..." }, ... ] }
+ *     { "type": "peer-join", "peerId": "...", "username": "..." }
+ *     { "type": "peer-leave","peerId": "..." }
+ *     { "type": "offer",     "from": "userId", "sdp": "..." }
+ *     { "type": "answer",    "from": "userId", "sdp": "..." }
+ *     { "type": "ice",       "from": "userId", "candidate": "..." }
+ *     { "type": "mute",      "peerId": "...", "muted": true/false }
+ */
+@ServerEndpoint(value = "/ws/voice/{channelId}")
+public class VoiceSignalingEndpoint {
+
+    // channelId -> set of sessions
+    private static final Map<String, Set<Session>> channelSessions = new ConcurrentHashMap<>();
+
+    @Inject
+    private JwtUtil jwtUtil;
+
+    @OnOpen
+    public void onOpen(Session session, @PathParam("channelId") String channelId) {
+        String token = session.getRequestParameterMap()
+                .getOrDefault("token", List.of("")).get(0);
+        var claims = jwtUtil.validateToken(token);
+        if (claims == null) {
+            try {
+                session.close(new CloseReason(CloseReason.CloseCodes.VIOLATED_POLICY, "Invalid token"));
+            } catch (Exception e) { /* ignore */ }
+            return;
+        }
+
+        String userId = claims.getSubject();
+        String username;
+        try {
+            username = claims.getStringClaim("username");
+        } catch (Exception e) {
+            username = "unknown";
+        }
+
+        session.getUserProperties().put("userId", userId);
+        session.getUserProperties().put("username", username);
+        session.getUserProperties().put("channelId", channelId);
+
+        channelSessions.computeIfAbsent(channelId, k -> new CopyOnWriteArraySet<>()).add(session);
+
+        // Send existing peers to the new joiner
+        Set<Session> sessions = channelSessions.get(channelId);
+        var peersBuilder = Json.createArrayBuilder();
+        for (Session s : sessions) {
+            if (!s.equals(session) && s.isOpen()) {
+                String peerId = (String) s.getUserProperties().get("userId");
+                String peerName = (String) s.getUserProperties().get("username");
+                peersBuilder.add(Json.createObjectBuilder()
+                        .add("id", peerId)
+                        .add("username", peerName));
+            }
+        }
+
+        String peersMsg = Json.createObjectBuilder()
+                .add("type", "peers")
+                .add("peers", peersBuilder)
+                .build()
+                .toString();
+        session.getAsyncRemote().sendText(peersMsg);
+
+        // Notify others about the new peer
+        String joinMsg = Json.createObjectBuilder()
+                .add("type", "peer-join")
+                .add("peerId", userId)
+                .add("username", username)
+                .build()
+                .toString();
+        broadcastExcept(channelId, joinMsg, session);
+    }
+
+    @OnMessage
+    public void onMessage(String rawMessage, Session session) {
+        String channelId = (String) session.getUserProperties().get("channelId");
+        String userId = (String) session.getUserProperties().get("userId");
+        if (channelId == null || userId == null) return;
+
+        try (JsonReader reader = Json.createReader(new StringReader(rawMessage))) {
+            JsonObject json = reader.readObject();
+            String type = json.getString("type", "");
+
+            switch (type) {
+                case "offer", "answer" -> {
+                    String to = json.getString("to", "");
+                    String sdp = json.getString("sdp", "");
+                    if (to.isEmpty() || sdp.isEmpty()) return;
+
+                    String relay = Json.createObjectBuilder()
+                            .add("type", type)
+                            .add("from", userId)
+                            .add("sdp", sdp)
+                            .build()
+                            .toString();
+                    sendToUser(channelId, to, relay);
+                }
+                case "ice" -> {
+                    String to = json.getString("to", "");
+                    String candidate = json.getString("candidate", "");
+                    String sdpMid = json.containsKey("sdpMid") && !json.isNull("sdpMid")
+                            ? json.getString("sdpMid") : null;
+                    int sdpMLineIndex = json.containsKey("sdpMLineIndex") && !json.isNull("sdpMLineIndex")
+                            ? json.getInt("sdpMLineIndex") : -1;
+                    if (to.isEmpty()) return;
+
+                    var iceBuilder = Json.createObjectBuilder()
+                            .add("type", "ice")
+                            .add("from", userId)
+                            .add("candidate", candidate);
+                    if (sdpMid != null) {
+                        iceBuilder.add("sdpMid", sdpMid);
+                    }
+                    if (sdpMLineIndex >= 0) {
+                        iceBuilder.add("sdpMLineIndex", sdpMLineIndex);
+                    }
+                    sendToUser(channelId, to, iceBuilder.build().toString());
+                }
+                case "mute" -> {
+                    boolean muted = json.getBoolean("muted", false);
+                    String muteMsg = Json.createObjectBuilder()
+                            .add("type", "mute")
+                            .add("peerId", userId)
+                            .add("muted", muted)
+                            .build()
+                            .toString();
+                    broadcastExcept(channelId, muteMsg, session);
+                }
+                default -> { /* ignore unknown types */ }
+            }
+        }
+    }
+
+    @OnClose
+    public void onClose(Session session) {
+        String channelId = (String) session.getUserProperties().get("channelId");
+        String userId = (String) session.getUserProperties().get("userId");
+
+        if (channelId != null) {
+            Set<Session> sessions = channelSessions.get(channelId);
+            if (sessions != null) {
+                sessions.remove(session);
+                if (sessions.isEmpty()) {
+                    channelSessions.remove(channelId);
+                }
+            }
+
+            if (userId != null) {
+                String leaveMsg = Json.createObjectBuilder()
+                        .add("type", "peer-leave")
+                        .add("peerId", userId)
+                        .build()
+                        .toString();
+                broadcast(channelId, leaveMsg);
+            }
+        }
+    }
+
+    @OnError
+    public void onError(Session session, Throwable error) {
+        onClose(session);
+    }
+
+    private void sendToUser(String channelId, String targetUserId, String message) {
+        Set<Session> sessions = channelSessions.get(channelId);
+        if (sessions == null) return;
+        for (Session s : sessions) {
+            if (s.isOpen() && targetUserId.equals(s.getUserProperties().get("userId"))) {
+                s.getAsyncRemote().sendText(message);
+                break;
+            }
+        }
+    }
+
+    private void broadcast(String channelId, String message) {
+        Set<Session> sessions = channelSessions.get(channelId);
+        if (sessions == null) return;
+        for (Session s : sessions) {
+            if (s.isOpen()) {
+                s.getAsyncRemote().sendText(message);
+            }
+        }
+    }
+
+    private void broadcastExcept(String channelId, String message, Session except) {
+        Set<Session> sessions = channelSessions.get(channelId);
+        if (sessions == null) return;
+        for (Session s : sessions) {
+            if (s.isOpen() && !s.equals(except)) {
+                s.getAsyncRemote().sendText(message);
+            }
+        }
+    }
+}

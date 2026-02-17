@@ -62,3 +62,21 @@ export interface WsMessage {
 	userId?: string;
 	username?: string;
 }
+
+export interface VoicePeer {
+	id: string;
+	username: string;
+}
+
+export interface VoiceSignal {
+	type: 'peers' | 'peer-join' | 'peer-leave' | 'offer' | 'answer' | 'ice' | 'mute';
+	peers?: VoicePeer[];
+	peerId?: string;
+	username?: string;
+	from?: string;
+	sdp?: string;
+	candidate?: string;
+	sdpMid?: string | null;
+	sdpMLineIndex?: number | null;
+	muted?: boolean;
+}
