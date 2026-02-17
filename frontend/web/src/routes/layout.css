@@ -1,3 +1,69 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@theme {
+	--color-quirk-bg-darkest: #1a1a2e;
+	--color-quirk-bg-dark: #16213e;
+	--color-quirk-bg-medium: #1e2a47;
+	--color-quirk-bg-light: #253352;
+	--color-quirk-bg-lighter: #2d3e5f;
+	--color-quirk-bg-hover: #364a6e;
+
+	--color-quirk-accent: #7c5cfc;
+	--color-quirk-accent-hover: #9474ff;
+	--color-quirk-accent-glow: rgba(124, 92, 252, 0.35);
+
+	--color-quirk-text-primary: #e6e9f0;
+	--color-quirk-text-secondary: #8b95a8;
+	--color-quirk-text-muted: #5a6478;
+
+	--color-quirk-border: rgba(255, 255, 255, 0.06);
+	--color-quirk-border-hover: rgba(255, 255, 255, 0.12);
+
+	--color-quirk-success: #43d9a3;
+	--color-quirk-danger: #ff5c72;
+	--color-quirk-warning: #ffc157;
+
+	--color-quirk-online: #43d9a3;
+	--color-quirk-idle: #ffc157;
+	--color-quirk-dnd: #ff5c72;
+	--color-quirk-offline: #5a6478;
+
+	--font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html {
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+body {
+	margin: 0;
+	padding: 0;
+	background: var(--color-quirk-bg-darkest);
+	color: var(--color-quirk-text-primary);
+	min-height: 100vh;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+	width: 6px;
+}
+::-webkit-scrollbar-track {
+	background: transparent;
+}
+::-webkit-scrollbar-thumb {
+	background: var(--color-quirk-bg-lighter);
+	border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+	background: var(--color-quirk-bg-hover);
+}

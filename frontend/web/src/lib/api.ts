@@ -1,0 +1,134 @@
+import type { AuthResponse, User, ServerListItem, Server, Channel, Message } from './types';
+
+const API_BASE = 'http://localhost:8080/backend/api';
+
+function getToken(): string | null {
+	if (typeof window === 'undefined') return null;
+	return localStorage.getItem('quirk_token');
+}
+
+function authHeaders(): Record<string, string> {
+	const token = getToken();
+	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+	if (token) headers['Authorization'] = `Bearer ${token}`;
+	return headers;
+}
+
+async function handleResponse<T>(res: Response): Promise<T> {
+	if (!res.ok) {
+		const body = await res.json().catch(() => ({ error: 'Request failed' }));
+		throw new Error(body.error || `HTTP ${res.status}`);
+	}
+	return res.json();
+}
+
+// --- Auth ---
+
+export async function register(
+	username: string,
+	email: string,
+	password: string
+): Promise<AuthResponse> {
+	const res = await fetch(`${API_BASE}/auth/register`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ username, email, password })
+	});
+	return handleResponse<AuthResponse>(res);
+}
+
+export async function login(email: string, password: string): Promise<AuthResponse> {
+	const res = await fetch(`${API_BASE}/auth/login`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ email, password })
+	});
+	return handleResponse<AuthResponse>(res);
+}
+
+export async function getMe(): Promise<User> {
+	const res = await fetch(`${API_BASE}/auth/me`, { headers: authHeaders() });
+	return handleResponse<User>(res);
+}
+
+// --- Servers ---
+
+export async function getMyServers(): Promise<ServerListItem[]> {
+	const res = await fetch(`${API_BASE}/servers`, { headers: authHeaders() });
+	return handleResponse<ServerListItem[]>(res);
+}
+
+export async function createServer(name: string): Promise<Server> {
+	const res = await fetch(`${API_BASE}/servers`, {
+		method: 'POST',
+		headers: authHeaders(),
+		body: JSON.stringify({ name })
+	});
+	return handleResponse<Server>(res);
+}
+
+export async function getServer(serverId: string): Promise<Server> {
+	const res = await fetch(`${API_BASE}/servers/${serverId}`, { headers: authHeaders() });
+	return handleResponse<Server>(res);
+}
+
+export async function joinServer(inviteCode: string): Promise<Server> {
+	const res = await fetch(`${API_BASE}/servers/join/${inviteCode}`, {
+		method: 'POST',
+		headers: authHeaders()
+	});
+	return handleResponse<Server>(res);
+}
+
+// --- Channels ---
+
+export async function getChannels(serverId: string): Promise<Channel[]> {
+	const res = await fetch(`${API_BASE}/servers/${serverId}/channels`, { headers: authHeaders() });
+	return handleResponse<Channel[]>(res);
+}
+
+export async function createChannel(
+	serverId: string,
+	name: string,
+	type: 'TEXT' | 'VOICE'
+): Promise<Channel> {
+	const res = await fetch(`${API_BASE}/servers/${serverId}/channels`, {
+		method: 'POST',
+		headers: authHeaders(),
+		body: JSON.stringify({ name, type })
+	});
+	return handleResponse<Channel>(res);
+}
+
+// --- Messages ---
+
+export async function getMessages(
+	channelId: string,
+	beforeId?: string,
+	limit = 50
+): Promise<Message[]> {
+	const params = new URLSearchParams({ limit: String(limit) });
+	if (beforeId) params.set('before', beforeId);
+	const res = await fetch(`${API_BASE}/channels/${channelId}/messages?${params}`, {
+		headers: authHeaders()
+	});
+	return handleResponse<Message[]>(res);
+}
+
+export async function sendMessage(channelId: string, content: string): Promise<Message> {
+	const res = await fetch(`${API_BASE}/channels/${channelId}/messages`, {
+		method: 'POST',
+		headers: authHeaders(),
+		body: JSON.stringify({ content })
+	});
+	return handleResponse<Message>(res);
+}
+
+// --- WebSocket ---
+
+export function connectChat(channelId: string): WebSocket | null {
+	const token = getToken();
+	if (!token) return null;
+	const wsBase = API_BASE.replace(/^http/, 'ws').replace('/api', '');
+	return new WebSocket(`${wsBase}/ws/chat/${channelId}?token=${token}`);
+}

@@ -28,8 +28,8 @@ public class AuthFilter implements ContainerRequestFilter {
     public void filter(ContainerRequestContext ctx) throws IOException {
         String path = ctx.getUriInfo().getPath();
 
-        // Allow auth endpoints without a token
-        if (path.startsWith("auth/")) {
+        // Allow only register and login without a token
+        if (path.equals("auth/register") || path.equals("auth/login")) {
             return;
         }
 
