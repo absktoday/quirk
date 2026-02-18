@@ -2,7 +2,17 @@ import type { AuthResponse, User, ServerListItem, Server, Channel, Message } fro
 
 function getApiBase(): string {
 	if (typeof window !== 'undefined') {
-		return `${window.location.origin}/backend/api`;
+		const { hostname, port, origin } = window.location;
+		// If testing locally (Docker or Vite) without a proxy on the same port,
+		// pointing to the backend which is exposed on port 8080.
+		if (
+			(hostname === 'localhost' || hostname === '127.0.0.1') &&
+			(port === '3000' || port === '5173')
+		) {
+			return `${window.location.protocol}//${hostname}:8080/backend/api`;
+		}
+		// In production (behind Nginx Proxy Manager), we use the same origin
+		return `${origin}/backend/api`;
 	}
 	return 'http://localhost:8080/backend/api';
 }

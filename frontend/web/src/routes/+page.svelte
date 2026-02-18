@@ -3,6 +3,7 @@
 	import ChannelSidebar from '$lib/components/ChannelSidebar.svelte';
 	import ChatView from '$lib/components/ChatView.svelte';
 	import VoiceView from '$lib/components/VoiceView.svelte';
+	import VoiceConnectionBar from '$lib/components/VoiceConnectionBar.svelte';
 	import UserBar from '$lib/components/UserBar.svelte';
 	import * as api from '$lib/api';
 	import type { ServerListItem, Server, Channel } from '$lib/types';
@@ -87,6 +88,7 @@
 				onSelectChannel={selectChannel}
 				onChannelCreated={handleChannelCreated}
 			/>
+			<VoiceConnectionBar />
 			<UserBar />
 		</div>
 	{/if}

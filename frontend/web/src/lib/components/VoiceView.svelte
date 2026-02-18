@@ -1,305 +1,15 @@
 <script lang="ts">
-	import type { Channel, VoicePeer, VoiceSignal } from '$lib/types';
-	import * as api from '$lib/api';
+	import type { Channel } from '$lib/types';
 	import { getAuth } from '$lib/auth.svelte';
+	import { getVoiceState, joinVoice, leaveVoice, toggleMute, toggleDeafen } from '$lib/voice.svelte';
 
 	let { channel }: { channel: Channel } = $props();
 
 	const auth = getAuth();
+	const voice = getVoiceState();
 
-	// Voice state
-	let connected = $state(false);
-	let connecting = $state(false);
-	let muted = $state(false);
-	let deafened = $state(false);
-	let error = $state('');
-	let ws = $state<WebSocket | null>(null);
-	let localStream = $state<MediaStream | null>(null);
-	let peers = $state<Map<string, { username: string; muted: boolean }>>(new Map());
-	let peerConnections = $state<Map<string, RTCPeerConnection>>(new Map());
-
-	const turnHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-	const ICE_SERVERS: RTCConfiguration = {
-		iceServers: [
-			{ urls: `stun:${turnHost}:3478` },
-			{
-				urls: [`turn:${turnHost}:3478?transport=udp`, `turn:${turnHost}:3478?transport=tcp`],
-				username: 'quirk',
-				credential: 'quirk_turn'
-			},
-			{ urls: 'stun:stun.l.google.com:19302' }
-		]
-	};
-
-	// Cleanup when channel changes
-	$effect(() => {
-		const ch = channel;
-		return () => {
-			disconnect();
-		};
-	});
-
-	async function joinVoice() {
-		connecting = true;
-		error = '';
-		try {
-			// Get microphone
-			localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-		} catch (err: any) {
-			error = 'Microphone access denied. Please allow microphone access and try again.';
-			connecting = false;
-			return;
-		}
-
-		try {
-			// Connect signaling
-			const socket = api.connectVoice(channel.id);
-			if (!socket) {
-				error = 'Not authenticated. Please log in again.';
-				connecting = false;
-				return;
-			}
-
-			socket.onopen = () => {
-				connected = true;
-				connecting = false;
-				error = '';
-			};
-
-			socket.onmessage = (event) => {
-				const signal: VoiceSignal = JSON.parse(event.data);
-				handleSignal(signal);
-			};
-
-			socket.onerror = () => {
-				error =
-					'Failed to connect to voice server. Make sure the backend is running and redeployed.';
-				connecting = false;
-			};
-
-			socket.onclose = (event) => {
-				if (connected) {
-					// Was connected, now disconnected
-					disconnect();
-				} else if (connecting) {
-					// Connection failed before establishing
-					error = `Connection closed (code: ${event.code}). Is the backend deployed with VoiceSignalingEndpoint?`;
-					connecting = false;
-					// Clean up microphone
-					if (localStream) {
-						for (const track of localStream.getTracks()) track.stop();
-						localStream = null;
-					}
-				}
-			};
-
-			ws = socket;
-		} catch (err: any) {
-			error = err.message || 'Failed to connect to voice server.';
-			connecting = false;
-		}
-	}
-
-	async function handleSignal(signal: VoiceSignal) {
-		switch (signal.type) {
-			case 'peers': {
-				// Existing peers in the channel — create offers to each
-				if (signal.peers) {
-					for (const peer of signal.peers) {
-						peers.set(peer.id, { username: peer.username, muted: false });
-						peers = new Map(peers);
-						await createPeerConnection(peer.id, true);
-					}
-				}
-				break;
-			}
-			case 'peer-join': {
-				if (signal.peerId && signal.username) {
-					peers.set(signal.peerId, { username: signal.username, muted: false });
-					peers = new Map(peers);
-					// The new peer will create offers to us
-				}
-				break;
-			}
-			case 'peer-leave': {
-				if (signal.peerId) {
-					peers.delete(signal.peerId);
-					peers = new Map(peers);
-					const pc = peerConnections.get(signal.peerId);
-					if (pc) {
-						pc.close();
-						peerConnections.delete(signal.peerId);
-						peerConnections = new Map(peerConnections);
-					}
-				}
-				break;
-			}
-			case 'offer': {
-				if (signal.from && signal.sdp) {
-					const pc = await createPeerConnection(signal.from, false);
-					await pc.setRemoteDescription(
-						new RTCSessionDescription({ type: 'offer', sdp: signal.sdp })
-					);
-					const answer = await pc.createAnswer();
-					await pc.setLocalDescription(answer);
-					ws?.send(JSON.stringify({ type: 'answer', to: signal.from, sdp: answer.sdp }));
-				}
-				break;
-			}
-			case 'answer': {
-				if (signal.from && signal.sdp) {
-					const pc = peerConnections.get(signal.from);
-					if (pc) {
-						await pc.setRemoteDescription(
-							new RTCSessionDescription({ type: 'answer', sdp: signal.sdp })
-						);
-					}
-				}
-				break;
-			}
-			case 'ice': {
-				if (signal.from) {
-					const pc = peerConnections.get(signal.from);
-					if (pc) {
-						try {
-							await pc.addIceCandidate(
-								new RTCIceCandidate({
-									candidate: signal.candidate || '',
-									sdpMid: signal.sdpMid ?? null,
-									sdpMLineIndex: signal.sdpMLineIndex ?? null
-								})
-							);
-						} catch (e) {
-							console.warn('Failed to add ICE candidate:', e);
-						}
-					}
-				}
-				break;
-			}
-			case 'mute': {
-				if (signal.peerId !== undefined && signal.muted !== undefined) {
-					const peer = peers.get(signal.peerId);
-					if (peer) {
-						peer.muted = signal.muted;
-						peers = new Map(peers);
-					}
-				}
-				break;
-			}
-		}
-	}
-
-	async function createPeerConnection(
-		peerId: string,
-		isInitiator: boolean
-	): Promise<RTCPeerConnection> {
-		// Close existing connection if any
-		const existing = peerConnections.get(peerId);
-		if (existing) {
-			existing.close();
-		}
-
-		const pc = new RTCPeerConnection(ICE_SERVERS);
-
-		// Add local tracks
-		if (localStream) {
-			for (const track of localStream.getTracks()) {
-				pc.addTrack(track, localStream);
-			}
-		}
-
-		// Handle ICE candidates — send full candidate object
-		pc.onicecandidate = (event) => {
-			if (event.candidate) {
-				ws?.send(
-					JSON.stringify({
-						type: 'ice',
-						to: peerId,
-						candidate: event.candidate.candidate,
-						sdpMid: event.candidate.sdpMid,
-						sdpMLineIndex: event.candidate.sdpMLineIndex
-					})
-				);
-			}
-		};
-
-		// Handle remote audio
-		pc.ontrack = (event) => {
-			const audio = new Audio();
-			audio.srcObject = event.streams[0];
-			audio.autoplay = true;
-			audio.id = `audio-${peerId}`;
-			const existingEl = document.getElementById(`audio-${peerId}`);
-			if (existingEl) existingEl.remove();
-			document.body.appendChild(audio);
-			audio.play().catch((e) => console.warn('Audio play blocked:', e));
-		};
-
-		peerConnections.set(peerId, pc);
-		peerConnections = new Map(peerConnections);
-
-		// If we're the initiator, create and send an offer
-		if (isInitiator) {
-			const offer = await pc.createOffer();
-			await pc.setLocalDescription(offer);
-			ws?.send(JSON.stringify({ type: 'offer', to: peerId, sdp: offer.sdp }));
-		}
-
-		return pc;
-	}
-
-	function toggleMute() {
-		muted = !muted;
-		if (localStream) {
-			for (const track of localStream.getAudioTracks()) {
-				track.enabled = !muted;
-			}
-		}
-		ws?.send(JSON.stringify({ type: 'mute', muted }));
-	}
-
-	function toggleDeafen() {
-		deafened = !deafened;
-		// Mute/unmute all remote audio elements
-		for (const [peerId] of peers) {
-			const audio = document.getElementById(`audio-${peerId}`) as HTMLAudioElement;
-			if (audio) {
-				audio.muted = deafened;
-			}
-		}
-	}
-
-	function disconnect() {
-		// Close all peer connections
-		for (const [, pc] of peerConnections) {
-			pc.close();
-		}
-		peerConnections = new Map();
-		peers = new Map();
-
-		// Stop local stream
-		if (localStream) {
-			for (const track of localStream.getTracks()) {
-				track.stop();
-			}
-			localStream = null;
-		}
-
-		// Remove all audio elements
-		document.querySelectorAll('[id^="audio-"]').forEach((el) => el.remove());
-
-		// Close websocket
-		if (ws) {
-			ws.close();
-			ws = null;
-		}
-
-		connected = false;
-		connecting = false;
-		muted = false;
-		deafened = false;
-		error = '';
-	}
+	// Check if we are in THIS channel
+	const isThisChannel = $derived(voice.currentChannel?.id === channel.id);
 </script>
 
 <div class="flex flex-1 flex-col overflow-hidden">
@@ -319,7 +29,7 @@
 			/>
 		</svg>
 		<h3 class="text-sm font-semibold text-quirk-text-primary">{channel.name}</h3>
-		{#if connected}
+		{#if voice.connected && isThisChannel}
 			<span
 				class="ml-3 rounded-full bg-quirk-success/15 px-2 py-0.5 text-[11px] font-medium text-quirk-success"
 				>Connected</span
@@ -329,7 +39,7 @@
 
 	<!-- Main area -->
 	<div class="flex flex-1 flex-col items-center justify-center gap-6 p-8">
-		{#if !connected && !connecting}
+		{#if (!voice.connected || !isThisChannel) && !voice.connecting}
 			<!-- Join prompt -->
 			<div
 				class="flex h-24 w-24 items-center justify-center rounded-3xl bg-linear-to-br from-quirk-accent/20 to-purple-500/20"
@@ -351,25 +61,29 @@
 			<div class="text-center">
 				<h2 class="mb-2 text-2xl font-bold text-quirk-text-primary">{channel.name}</h2>
 				<p class="mb-6 max-w-md text-quirk-text-secondary">
-					Click below to join this voice channel. Your microphone will be requested.
+					{#if voice.connected}
+						You are currently in <strong>{voice.currentChannel?.name}</strong>. Joining this channel will disconnect you from your current one.
+					{:else}
+						Click below to join this voice channel. Your microphone will be requested.
+					{/if}
 				</p>
 			</div>
 
-			{#if error}
+			{#if voice.error}
 				<div
 					class="mb-2 w-full max-w-md rounded-lg border border-quirk-danger/30 bg-quirk-danger/10 px-4 py-3 text-center text-sm text-quirk-danger"
 				>
-					{error}
+					{voice.error}
 				</div>
 			{/if}
 
 			<button
-				onclick={joinVoice}
+				onclick={() => joinVoice(channel)}
 				class="cursor-pointer rounded-xl bg-linear-to-r from-quirk-accent to-purple-500 px-8 py-3 font-semibold text-white shadow-lg shadow-quirk-accent-glow transition hover:from-quirk-accent-hover hover:to-purple-400 hover:shadow-xl"
 			>
-				🎙️ Join Voice
+				🎙️ {voice.connected ? 'Switch to Voice' : 'Join Voice'}
 			</button>
-		{:else if connecting}
+		{:else if voice.connecting && isThisChannel}
 			<!-- Connecting -->
 			<div class="flex flex-col items-center gap-4">
 				<div
@@ -377,7 +91,7 @@
 				></div>
 				<p class="text-quirk-text-secondary">Connecting...</p>
 			</div>
-		{:else}
+		{:else if voice.connected && isThisChannel}
 			<!-- Connected view -->
 			<div class="flex w-full max-w-2xl flex-col items-center gap-8">
 				<!-- Participants grid -->
@@ -386,13 +100,13 @@
 					<div class="flex flex-col items-center gap-2">
 						<div class="relative">
 							<div
-								class="flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br from-quirk-accent to-purple-500 text-2xl font-bold text-white ring-3 {muted
+								class="flex h-20 w-20 items-center justify-center rounded-full bg-linear-to-br from-quirk-accent to-purple-500 text-2xl font-bold text-white ring-3 {voice.muted
 									? 'ring-quirk-danger/50'
 									: 'ring-quirk-success/50'}"
 							>
 								{auth.user?.username?.charAt(0).toUpperCase() || '?'}
 							</div>
-							{#if muted}
+							{#if voice.muted}
 								<div
 									class="absolute -right-1 -bottom-1 flex h-7 w-7 items-center justify-center rounded-full bg-quirk-danger text-white"
 								>
@@ -424,7 +138,7 @@
 					</div>
 
 					<!-- Other peers -->
-					{#each [...peers.entries()] as [peerId, peer] (peerId)}
+					{#each [...voice.peers.entries()] as [peerId, peer] (peerId)}
 						<div class="flex flex-col items-center gap-2">
 							<div class="relative">
 								<div
@@ -469,13 +183,13 @@
 					<!-- Mute -->
 					<button
 						onclick={toggleMute}
-						title={muted ? 'Unmute' : 'Mute'}
+						title={voice.muted ? 'Unmute' : 'Mute'}
 						class="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full transition
-							{muted
+							{voice.muted
 							? 'bg-quirk-danger text-white hover:bg-quirk-danger/80'
 							: 'bg-quirk-bg-lighter text-quirk-text-primary hover:bg-quirk-bg-hover'}"
 					>
-						{#if muted}
+						{#if voice.muted}
 							<svg
 								class="h-6 w-6"
 								fill="none"
@@ -514,13 +228,13 @@
 					<!-- Deafen -->
 					<button
 						onclick={toggleDeafen}
-						title={deafened ? 'Undeafen' : 'Deafen'}
+						title={voice.deafened ? 'Undeafen' : 'Deafen'}
 						class="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full transition
-							{deafened
+							{voice.deafened
 							? 'bg-quirk-danger text-white hover:bg-quirk-danger/80'
 							: 'bg-quirk-bg-lighter text-quirk-text-primary hover:bg-quirk-bg-hover'}"
 					>
-						{#if deafened}
+						{#if voice.deafened}
 							<svg
 								class="h-6 w-6"
 								fill="none"
@@ -558,7 +272,7 @@
 
 					<!-- Disconnect -->
 					<button
-						onclick={disconnect}
+						onclick={leaveVoice}
 						title="Disconnect"
 						class="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-quirk-danger text-white transition hover:bg-quirk-danger/80"
 					>
@@ -577,6 +291,19 @@
 						</svg>
 					</button>
 				</div>
+			</div>
+		{:else if voice.connected && !isThisChannel}
+			<!-- Shows "In another channel" message -->
+			<div class="text-center">
+				<p class="text-quirk-text-secondary">
+					You are in <strong>{voice.currentChannel?.name}</strong>.
+				</p>
+				<button
+					onclick={() => joinVoice(channel)}
+					class="mt-4 cursor-pointer rounded-xl bg-quirk-accent px-6 py-2 font-semibold text-white transition hover:bg-quirk-accent-hover"
+				>
+					Switch to this channel
+				</button>
 			</div>
 		{/if}
 	</div>
