@@ -24,19 +24,26 @@ export function getAuth() {
 }
 
 export async function initAuth() {
+	console.log('initAuth: starting...');
 	const stored = localStorage.getItem('quirk_token');
 	if (!stored) {
+		console.log('initAuth: no token found');
 		loading = false;
 		return;
 	}
+	console.log('initAuth: token found, fetching user...');
 	token = stored;
 	try {
 		user = await api.getMe();
-	} catch {
+		console.log('initAuth: user fetched successfully');
+	} catch (e) {
+		console.error('initAuth: fetch user failed', e);
 		localStorage.removeItem('quirk_token');
 		token = null;
+	} finally {
+		loading = false;
+		console.log('initAuth: loading set to false');
 	}
-	loading = false;
 }
 
 export async function loginUser(email: string, password: string) {

@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { ServerListItem } from '$lib/types';
 	import * as api from '$lib/api';
+	import * as Avatar from '$lib/components/ui/avatar';
+	import * as Tooltip from '$lib/components/ui/tooltip';
+	import { ScrollArea } from '$lib/components/ui/scroll-area';
+	import { Button } from '$lib/components/ui/button';
+	import { Plus, UserPlus, MessageSquare } from '@lucide/svelte';
 
 	let {
 		servers,
@@ -64,114 +69,129 @@
 	}
 </script>
 
-<div
-	class="flex h-full w-[72px] flex-shrink-0 flex-col items-center gap-2 overflow-y-auto bg-quirk-bg-darkest py-3"
->
-	<!-- Home / DM button -->
-	<button
-		class="group flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl bg-quirk-bg-medium transition-all duration-200 hover:rounded-xl hover:bg-quirk-accent"
-		title="Home"
-	>
-		<svg
-			class="h-6 w-6 text-quirk-text-secondary transition group-hover:text-white"
-			fill="none"
-			viewBox="0 0 24 24"
-			stroke="currentColor"
-			stroke-width="2"
-		>
-			<path
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-			/>
-		</svg>
-	</button>
-
-	<div class="mx-4 my-0.5 h-px w-8 bg-quirk-border"></div>
-
-	<!-- Server list -->
-	{#each servers as server (server.id)}
-		{@const isSelected = server.id === selectedServerId}
-		<div class="group relative">
-			<!-- Selection indicator -->
-			{#if isSelected}
-				<div
-					class="absolute top-1 -left-1 h-10 w-1.5 rounded-r-full bg-quirk-accent transition-all"
-				></div>
-			{:else}
-				<div
-					class="absolute top-3 -left-1 h-5 w-1.5 scale-0 rounded-r-full bg-quirk-text-primary transition-all group-hover:scale-100"
-				></div>
-			{/if}
-
-			<button
-				onclick={() => onSelectServer(server.id)}
-				class="flex h-12 w-12 cursor-pointer items-center justify-center overflow-hidden transition-all duration-200
-					{isSelected
-					? 'rounded-xl bg-quirk-accent'
-					: 'rounded-2xl bg-quirk-bg-medium hover:rounded-xl hover:bg-quirk-accent'}"
-				title={server.name}
-			>
-				{#if server.iconUrl}
-					<img src={server.iconUrl} alt={server.name} class="h-full w-full object-cover" />
-				{:else}
-					<span
-						class="text-sm font-semibold {isSelected
-							? 'text-white'
-							: 'text-quirk-text-secondary group-hover:text-white'} transition"
+<div class="flex h-full w-[72px] shrink-0 flex-col items-center gap-2 bg-quirk-bg-darkest py-3">
+	<Tooltip.Provider>
+		<!-- Home / DM button -->
+		<Tooltip.Root>
+			<Tooltip.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="ghost"
+						size="icon"
+						class="group h-12 w-12 rounded-2xl bg-quirk-bg-medium transition-all duration-200 hover:rounded-xl hover:bg-quirk-accent"
 					>
-						{getInitials(server.name)}
-					</span>
-				{/if}
-			</button>
-		</div>
-	{/each}
+						<MessageSquare
+							class="h-6 w-6 text-quirk-text-secondary transition group-hover:text-white"
+						/>
+					</Button>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content side="right"><p>Home</p></Tooltip.Content>
+		</Tooltip.Root>
 
-	<div class="mx-4 my-0.5 h-px w-8 bg-quirk-border"></div>
+		<div class="mx-4 my-0.5 h-px w-8 bg-quirk-border"></div>
 
-	<!-- Create Server -->
-	<button
-		onclick={() => {
-			showCreateModal = true;
-			error = '';
-		}}
-		class="group flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl bg-quirk-bg-medium transition-all duration-200 hover:rounded-xl hover:bg-quirk-success"
-		title="Create a Server"
-	>
-		<svg
-			class="h-6 w-6 text-quirk-success transition group-hover:text-white"
-			fill="none"
-			viewBox="0 0 24 24"
-			stroke="currentColor"
-			stroke-width="2"
-		>
-			<path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-		</svg>
-	</button>
+		<!-- Server list -->
+		<ScrollArea class="w-full flex-1">
+			<div class="flex flex-col items-center gap-2 pb-4">
+				{#each servers as server (server.id)}
+					{@const isSelected = server.id === selectedServerId}
+					<div class="group relative flex w-full items-center justify-center">
+						<!-- Selection indicator -->
+						{#if isSelected}
+							<div
+								class="absolute top-1 -left-0.5 h-10 w-1 rounded-r-full bg-quirk-accent transition-all"
+							></div>
+						{:else}
+							<div
+								class="absolute top-3 -left-0.5 h-5 w-1 scale-0 rounded-r-full bg-quirk-text-primary transition-all group-hover:scale-100"
+							></div>
+						{/if}
 
-	<!-- Join Server -->
-	<button
-		onclick={() => {
-			showJoinModal = true;
-			error = '';
-		}}
-		class="group flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl bg-quirk-bg-medium transition-all duration-200 hover:rounded-xl hover:bg-quirk-accent"
-		title="Join a Server"
-	>
-		<svg
-			class="h-5 w-5 text-quirk-accent transition group-hover:text-white"
-			fill="none"
-			viewBox="0 0 24 24"
-			stroke="currentColor"
-			stroke-width="2"
-		>
-			<path
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-			/>
-		</svg>
-	</button>
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										onclick={() => onSelectServer(server.id)}
+										variant="ghost"
+										size="icon"
+										class="h-12 w-12 p-0 transition-all duration-200 
+											{isSelected
+											? 'rounded-xl bg-quirk-accent'
+											: 'rounded-2xl bg-quirk-bg-medium hover:rounded-xl hover:bg-quirk-accent'}"
+									>
+										<Avatar.Root class="size-full">
+											{#if server.iconUrl}
+												<Avatar.Image
+													src={server.iconUrl}
+													alt={server.name}
+													class="h-full w-full object-cover"
+												/>
+											{/if}
+											<Avatar.Fallback
+												class="bg-transparent text-sm font-semibold {isSelected
+													? 'text-white'
+													: 'text-quirk-text-secondary group-hover:text-white'}"
+											>
+												{getInitials(server.name)}
+											</Avatar.Fallback>
+										</Avatar.Root>
+									</Button>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content side="right"><p>{server.name}</p></Tooltip.Content>
+						</Tooltip.Root>
+					</div>
+				{/each}
+
+				<div class="mx-4 my-0.5 h-px w-8 bg-quirk-border"></div>
+
+				<!-- Create Server -->
+				<Tooltip.Root>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								onclick={() => {
+									showCreateModal = true;
+									error = '';
+								}}
+								variant="ghost"
+								size="icon"
+								class="group h-12 w-12 rounded-2xl bg-quirk-bg-medium transition-all duration-200 hover:rounded-xl hover:bg-quirk-success"
+							>
+								<Plus class="h-6 w-6 text-quirk-success transition group-hover:text-white" />
+							</Button>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content side="right"><p>Create a Server</p></Tooltip.Content>
+				</Tooltip.Root>
+
+				<!-- Join Server -->
+				<Tooltip.Root>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								onclick={() => {
+									showJoinModal = true;
+									error = '';
+								}}
+								variant="ghost"
+								size="icon"
+								class="group h-12 w-12 rounded-2xl bg-quirk-bg-medium transition-all duration-200 hover:rounded-xl hover:bg-quirk-accent"
+							>
+								<UserPlus class="h-5 w-5 text-quirk-accent transition group-hover:text-white" />
+							</Button>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content side="right"><p>Join a Server</p></Tooltip.Content>
+				</Tooltip.Root>
+			</div>
+		</ScrollArea>
+	</Tooltip.Provider>
 </div>
 
 <!-- Create Server Modal -->
@@ -210,20 +230,21 @@
 					placeholder="My Awesome Server"
 					class="mb-5 w-full rounded-lg border border-quirk-border bg-quirk-bg-medium px-4 py-2.5 text-quirk-text-primary placeholder-quirk-text-muted transition focus:border-quirk-accent focus:ring-1 focus:ring-quirk-accent focus:outline-none"
 				/>
-				<div class="flex justify-end gap-3">
-					<button
-						type="button"
+				<div class="flex items-center justify-end gap-2">
+					<Button
+						variant="ghost"
 						onclick={() => (showCreateModal = false)}
-						class="cursor-pointer rounded-lg px-4 py-2 text-sm text-quirk-text-secondary transition hover:text-quirk-text-primary"
-						>Cancel</button
+						class="text-quirk-text-secondary hover:text-quirk-text-primary"
 					>
-					<button
+						Cancel
+					</Button>
+					<Button
 						type="submit"
 						disabled={creating || !newServerName.trim()}
-						class="cursor-pointer rounded-lg bg-quirk-accent px-5 py-2 text-sm font-semibold text-white transition hover:bg-quirk-accent-hover disabled:opacity-50"
+						class="min-w-24 font-semibold"
 					>
 						{creating ? 'Creating...' : 'Create'}
-					</button>
+					</Button>
 				</div>
 			</form>
 		</div>
@@ -268,20 +289,21 @@
 					placeholder="abc123xy"
 					class="mb-5 w-full rounded-lg border border-quirk-border bg-quirk-bg-medium px-4 py-2.5 text-quirk-text-primary placeholder-quirk-text-muted transition focus:border-quirk-accent focus:ring-1 focus:ring-quirk-accent focus:outline-none"
 				/>
-				<div class="flex justify-end gap-3">
-					<button
-						type="button"
+				<div class="flex items-center justify-end gap-2">
+					<Button
+						variant="ghost"
 						onclick={() => (showJoinModal = false)}
-						class="cursor-pointer rounded-lg px-4 py-2 text-sm text-quirk-text-secondary transition hover:text-quirk-text-primary"
-						>Cancel</button
+						class="text-quirk-text-secondary hover:text-quirk-text-primary"
 					>
-					<button
+						Cancel
+					</Button>
+					<Button
 						type="submit"
 						disabled={joining || !inviteCode.trim()}
-						class="cursor-pointer rounded-lg bg-quirk-accent px-5 py-2 text-sm font-semibold text-white transition hover:bg-quirk-accent-hover disabled:opacity-50"
+						class="min-w-24 font-semibold"
 					>
 						{joining ? 'Joining...' : 'Join'}
-					</button>
+					</Button>
 				</div>
 			</form>
 		</div>

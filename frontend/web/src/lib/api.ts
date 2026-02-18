@@ -18,16 +18,41 @@ function getApiBase(): string {
 }
 
 const API_BASE = getApiBase();
+console.log('API_BASE initialized:', API_BASE);
 
 function getToken(): string | null {
 	if (typeof window === 'undefined') return null;
 	return localStorage.getItem('quirk_token');
 }
 
+async function fetchWithTimeout(
+	url: string,
+	options: RequestInit = {},
+	timeout = 10000
+): Promise<Response> {
+	const controller = new AbortController();
+	const id = setTimeout(() => controller.abort(), timeout);
+	try {
+		const response = await fetch(url, {
+			...options,
+			signal: controller.signal
+		});
+		clearTimeout(id);
+		return response;
+	} catch (error) {
+		clearTimeout(id);
+		throw error;
+	}
+}
+
 function authHeaders(): Record<string, string> {
 	const token = getToken();
 	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-	if (token) headers['Authorization'] = `Bearer ${token}`;
+	if (token) {
+		headers['Authorization'] = `Bearer ${token}`;
+	} else {
+		console.log('authHeaders: No token found in localStorage');
+	}
 	return headers;
 }
 
@@ -46,7 +71,7 @@ export async function register(
 	email: string,
 	password: string
 ): Promise<AuthResponse> {
-	const res = await fetch(`${API_BASE}/auth/register`, {
+	const res = await fetchWithTimeout(`${API_BASE}/auth/register`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ username, email, password })
@@ -55,7 +80,7 @@ export async function register(
 }
 
 export async function login(email: string, password: string): Promise<AuthResponse> {
-	const res = await fetch(`${API_BASE}/auth/login`, {
+	const res = await fetchWithTimeout(`${API_BASE}/auth/login`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ email, password })
@@ -64,19 +89,26 @@ export async function login(email: string, password: string): Promise<AuthRespon
 }
 
 export async function getMe(): Promise<User> {
-	const res = await fetch(`${API_BASE}/auth/me`, { headers: authHeaders() });
-	return handleResponse<User>(res);
+	console.log('api: getMe starting fetch...');
+	try {
+		const res = await fetchWithTimeout(`${API_BASE}/auth/me`, { headers: authHeaders() });
+		console.log('api: getMe fetch response status:', res.status);
+		return handleResponse<User>(res);
+	} catch (e) {
+		console.error('api: getMe fetch CRASHED:', e);
+		throw e;
+	}
 }
 
 // --- Servers ---
 
 export async function getMyServers(): Promise<ServerListItem[]> {
-	const res = await fetch(`${API_BASE}/servers`, { headers: authHeaders() });
+	const res = await fetchWithTimeout(`${API_BASE}/servers`, { headers: authHeaders() });
 	return handleResponse<ServerListItem[]>(res);
 }
 
 export async function createServer(name: string): Promise<Server> {
-	const res = await fetch(`${API_BASE}/servers`, {
+	const res = await fetchWithTimeout(`${API_BASE}/servers`, {
 		method: 'POST',
 		headers: authHeaders(),
 		body: JSON.stringify({ name })
@@ -85,12 +117,12 @@ export async function createServer(name: string): Promise<Server> {
 }
 
 export async function getServer(serverId: string): Promise<Server> {
-	const res = await fetch(`${API_BASE}/servers/${serverId}`, { headers: authHeaders() });
+	const res = await fetchWithTimeout(`${API_BASE}/servers/${serverId}`, { headers: authHeaders() });
 	return handleResponse<Server>(res);
 }
 
 export async function joinServer(inviteCode: string): Promise<Server> {
-	const res = await fetch(`${API_BASE}/servers/join/${inviteCode}`, {
+	const res = await fetchWithTimeout(`${API_BASE}/servers/join/${inviteCode}`, {
 		method: 'POST',
 		headers: authHeaders()
 	});
@@ -100,7 +132,9 @@ export async function joinServer(inviteCode: string): Promise<Server> {
 // --- Channels ---
 
 export async function getChannels(serverId: string): Promise<Channel[]> {
-	const res = await fetch(`${API_BASE}/servers/${serverId}/channels`, { headers: authHeaders() });
+	const res = await fetchWithTimeout(`${API_BASE}/servers/${serverId}/channels`, {
+		headers: authHeaders()
+	});
 	return handleResponse<Channel[]>(res);
 }
 
@@ -109,7 +143,7 @@ export async function createChannel(
 	name: string,
 	type: 'TEXT' | 'VOICE'
 ): Promise<Channel> {
-	const res = await fetch(`${API_BASE}/servers/${serverId}/channels`, {
+	const res = await fetchWithTimeout(`${API_BASE}/servers/${serverId}/channels`, {
 		method: 'POST',
 		headers: authHeaders(),
 		body: JSON.stringify({ name, type })
@@ -126,14 +160,14 @@ export async function getMessages(
 ): Promise<Message[]> {
 	const params = new URLSearchParams({ limit: String(limit) });
 	if (beforeId) params.set('before', beforeId);
-	const res = await fetch(`${API_BASE}/channels/${channelId}/messages?${params}`, {
+	const res = await fetchWithTimeout(`${API_BASE}/channels/${channelId}/messages?${params}`, {
 		headers: authHeaders()
 	});
 	return handleResponse<Message[]>(res);
 }
 
 export async function sendMessage(channelId: string, content: string): Promise<Message> {
-	const res = await fetch(`${API_BASE}/channels/${channelId}/messages`, {
+	const res = await fetchWithTimeout(`${API_BASE}/channels/${channelId}/messages`, {
 		method: 'POST',
 		headers: authHeaders(),
 		body: JSON.stringify({ content })

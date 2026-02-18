@@ -3,6 +3,11 @@
 	import * as api from '$lib/api';
 	import { getAuth } from '$lib/auth.svelte';
 	import { onMount, tick } from 'svelte';
+	import { ScrollArea } from '$lib/components/ui/scroll-area';
+	import { Input } from '$lib/components/ui/input';
+	import { Button } from '$lib/components/ui/button';
+	import * as Avatar from '$lib/components/ui/avatar';
+	import { Hash, SendHorizontal, Loader2 } from '@lucide/svelte';
 
 	let { channel }: { channel: Channel } = $props();
 
@@ -14,9 +19,8 @@
 	let loadingHistory = $state(false);
 	let hasMore = $state(true);
 	let ws = $state<WebSocket | null>(null);
-	let messagesContainer: HTMLElement | undefined = $state();
+	let messagesViewport = $state<HTMLElement | null>(null);
 	let typingUsers = $state<Map<string, string>>(new Map());
-	let typingTimeout: ReturnType<typeof setTimeout> | null = null;
 	let lastTypingSent = $state(0);
 
 	const typingDisplay = $derived(
@@ -160,13 +164,14 @@
 	}
 
 	function scrollToBottom() {
-		if (messagesContainer) {
-			messagesContainer.scrollTop = messagesContainer.scrollHeight;
+		if (messagesViewport) {
+			messagesViewport.scrollTop = messagesViewport.scrollHeight;
 		}
 	}
 
-	function handleScroll() {
-		if (messagesContainer && messagesContainer.scrollTop < 100) {
+	function handleScroll(e: Event) {
+		const target = e.target as HTMLElement;
+		if (target && target.scrollTop < 100) {
 			loadMoreMessages();
 		}
 	}
@@ -206,119 +211,114 @@
 
 <div class="flex flex-1 flex-col overflow-hidden">
 	<!-- Channel header -->
-	<div class="flex h-12 flex-shrink-0 items-center border-b border-quirk-border px-4">
-		<span class="mr-2 text-lg text-quirk-text-muted">#</span>
+	<div class="flex h-12 shrink-0 items-center border-b border-quirk-border px-4">
+		<Hash class="mr-2 h-5 w-5 text-quirk-text-muted" />
 		<h3 class="text-sm font-semibold text-quirk-text-primary">{channel.name}</h3>
 	</div>
 
 	<!-- Messages -->
-	<div
-		bind:this={messagesContainer}
-		onscroll={handleScroll}
-		class="flex-1 overflow-y-auto px-4 py-4"
-	>
-		{#if loadingHistory && messages.length === 0}
-			<div class="flex items-center justify-center py-8">
-				<div
-					class="h-6 w-6 animate-spin rounded-full border-2 border-quirk-accent border-t-transparent"
-				></div>
-			</div>
-		{/if}
-
-		{#if !hasMore && messages.length > 0}
-			<div class="mb-6 text-center">
-				<p class="text-sm text-quirk-text-muted">
-					This is the beginning of <span class="font-semibold text-quirk-text-secondary"
-						>#{channel.name}</span
-					>
-				</p>
-			</div>
-		{/if}
-
-		{#each messages as msg, i (msg.id)}
-			<!-- Date separator -->
-			{#if shouldShowDate(i)}
-				<div class="my-4 flex items-center gap-4">
-					<div class="h-px flex-1 bg-quirk-border"></div>
-					<span class="text-xs font-medium text-quirk-text-muted">{formatDate(msg.createdAt)}</span>
-					<div class="h-px flex-1 bg-quirk-border"></div>
+	<ScrollArea class="flex-1" onscroll={handleScroll} bind:viewportRef={messagesViewport}>
+		<div class="px-4 py-4">
+			{#if loadingHistory && messages.length === 0}
+				<div class="flex items-center justify-center py-8">
+					<Loader2 class="h-6 w-6 animate-spin text-quirk-accent" />
 				</div>
 			{/if}
 
-			<!-- Message -->
-			{@const grouped = shouldGroupWithPrev(i)}
-			<div
-				class="group flex gap-3 rounded px-2 py-0.5 transition hover:bg-quirk-bg-medium/30 {grouped
-					? ''
-					: 'mt-3'}"
-			>
-				{#if grouped}
-					<div class="w-10 flex-shrink-0">
-						<span class="hidden text-[11px] text-quirk-text-muted group-hover:inline"
-							>{formatTime(msg.createdAt)}</span
+			{#if !hasMore && messages.length > 0}
+				<div class="mb-6 text-center">
+					<p class="text-sm text-quirk-text-muted">
+						This is the beginning of <span class="font-semibold text-quirk-text-secondary"
+							>#{channel.name}</span
 						>
-					</div>
-				{:else}
-					<!-- Avatar -->
-					<div
-						class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-quirk-accent to-purple-500 text-sm font-semibold text-white"
-					>
-						{msg.author.displayName?.charAt(0).toUpperCase() ||
-							msg.author.username.charAt(0).toUpperCase()}
+					</p>
+				</div>
+			{/if}
+
+			{#each messages as msg, i (msg.id)}
+				<!-- Date separator -->
+				{#if shouldShowDate(i)}
+					<div class="my-4 flex items-center gap-4">
+						<div class="h-px flex-1 bg-quirk-border"></div>
+						<span class="text-xs font-medium text-quirk-text-muted"
+							>{formatDate(msg.createdAt)}</span
+						>
+						<div class="h-px flex-1 bg-quirk-border"></div>
 					</div>
 				{/if}
 
-				<div class="min-w-0 flex-1">
-					{#if !grouped}
-						<div class="flex items-baseline gap-2">
-							<span class="text-sm font-semibold text-quirk-text-primary hover:underline"
-								>{msg.author.displayName || msg.author.username}</span
+				<!-- Message -->
+				{@const grouped = shouldGroupWithPrev(i)}
+				<div
+					class="group flex gap-3 rounded px-2 py-0.5 transition hover:bg-quirk-bg-medium/30 {grouped
+						? ''
+						: 'mt-3'}"
+				>
+					{#if grouped}
+						<div class="w-10 shrink-0">
+							<span class="hidden text-[11px] text-quirk-text-muted group-hover:inline"
+								>{formatTime(msg.createdAt)}</span
 							>
-							<span class="text-[11px] text-quirk-text-muted">{formatTime(msg.createdAt)}</span>
 						</div>
+					{:else}
+						<!-- Avatar -->
+						<Avatar.Root class="size-10">
+							<Avatar.Fallback
+								class="bg-linear-to-br from-quirk-accent to-purple-500 text-sm font-semibold text-white"
+							>
+								{msg.author.displayName?.charAt(0).toUpperCase() ||
+									msg.author.username.charAt(0).toUpperCase()}
+							</Avatar.Fallback>
+						</Avatar.Root>
 					{/if}
-					<p
-						class="text-sm leading-relaxed break-words whitespace-pre-wrap text-quirk-text-primary/90"
-					>
-						{msg.content}
-					</p>
+
+					<div class="min-w-0 flex-1">
+						{#if !grouped}
+							<div class="flex items-baseline gap-2">
+								<span class="text-sm font-semibold text-quirk-text-primary hover:underline"
+									>{msg.author.displayName || msg.author.username}</span
+								>
+								<span class="text-[11px] text-quirk-text-muted">{formatTime(msg.createdAt)}</span>
+							</div>
+						{/if}
+						<p
+							class="text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-quirk-text-primary/90"
+						>
+							{msg.content}
+						</p>
+					</div>
 				</div>
-			</div>
-		{/each}
-	</div>
+			{/each}
+		</div>
+	</ScrollArea>
 
 	<!-- Typing indicator -->
-	{#if typingDisplay}
-		<div class="px-4 pb-0.5">
+	<div class="h-5 px-4">
+		{#if typingDisplay}
 			<p class="text-xs text-quirk-text-muted italic">{typingDisplay}</p>
-		</div>
-	{/if}
+		{/if}
+	</div>
 
 	<!-- Input -->
-	<div class="flex-shrink-0 px-4 pb-4">
+	<div class="shrink-0 px-4 pb-4">
 		<form onsubmit={handleSend} class="relative">
-			<input
+			<Input
 				type="text"
 				bind:value={newMessage}
 				oninput={handleTyping}
 				onkeydown={handleKeydown}
 				placeholder="Message #{channel.name}"
-				class="w-full rounded-xl border border-quirk-border bg-quirk-bg-medium px-4 py-3 pr-12 text-sm text-quirk-text-primary placeholder-quirk-text-muted transition focus:border-quirk-accent focus:ring-1 focus:ring-quirk-accent focus:outline-none"
+				class="w-full rounded-xl border-quirk-border bg-quirk-bg-medium px-4 py-6 pr-12 text-sm text-quirk-text-primary placeholder:text-quirk-text-muted focus-visible:ring-quirk-accent focus-visible:ring-offset-0"
 			/>
-			<button
+			<Button
 				type="submit"
 				disabled={!newMessage.trim() || sending}
-				title="Send message"
-				class="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-lg p-2 text-quirk-text-muted transition hover:text-quirk-accent disabled:opacity-30"
+				variant="ghost"
+				size="icon"
+				class="absolute top-1/2 right-2 -translate-y-1/2 text-quirk-text-muted transition hover:bg-transparent hover:text-quirk-accent disabled:opacity-30"
 			>
-				<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"
-					/>
-				</svg>
-			</button>
+				<SendHorizontal class="h-5 w-5" />
+			</Button>
 		</form>
 	</div>
 </div>
