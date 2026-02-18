@@ -18,14 +18,16 @@
 	let peers = $state<Map<string, { username: string; muted: boolean }>>(new Map());
 	let peerConnections = $state<Map<string, RTCPeerConnection>>(new Map());
 
+	const turnHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
 	const ICE_SERVERS: RTCConfiguration = {
 		iceServers: [
-			{ urls: 'stun:10.0.0.76:3478' },
+			{ urls: `stun:${turnHost}:3478` },
 			{
-				urls: ['turn:10.0.0.76:3478?transport=udp', 'turn:10.0.0.76:3478?transport=tcp'],
+				urls: [`turn:${turnHost}:3478?transport=udp`, `turn:${turnHost}:3478?transport=tcp`],
 				username: 'quirk',
 				credential: 'quirk_turn'
-			}
+			},
+			{ urls: 'stun:stun.l.google.com:19302' }
 		]
 	};
 

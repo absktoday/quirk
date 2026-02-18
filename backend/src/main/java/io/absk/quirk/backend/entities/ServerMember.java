@@ -41,12 +41,12 @@ public class ServerMember {
 
     @Id
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "server_id", nullable = false)
+    @JoinColumn(name = "server_id", nullable = false, columnDefinition = "uuid")
     private Server server;
 
     @Id
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "user_id", nullable = false, columnDefinition = "uuid")
     private User user;
 
     @Enumerated(EnumType.STRING)

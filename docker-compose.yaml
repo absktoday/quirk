@@ -7,29 +7,65 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-quirk}
       POSTGRES_USER: ${POSTGRES_USER:-quirk}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quirk_dev}
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - quirk-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-quirk}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: quirk-pgadmin
+  backend:
+    build: ./backend
+    container_name: quirk-backend
     restart: unless-stopped
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@quirk.local}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
-      PGADMIN_CONFIG_SERVER_MODE: "False"
-    ports:
-      - "5050:80"
     depends_on:
       postgres:
         condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-quirk}
+      POSTGRES_USER: ${POSTGRES_USER:-quirk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quirk_dev}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    ports:
+      - "8080:8080"
+    networks:
+      - quirk-net
+
+  frontend:
+    build: ./frontend/web
+    container_name: quirk-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    networks:
+      - quirk-net
+
+  coturn:
+    image: coturn/coturn:latest
+    container_name: quirk-coturn
+    restart: unless-stopped
+    network_mode: host
+    command: >
+      turnserver
+      --listening-port=3478
+      --realm=quirk.local
+      --user=${TURN_USER:-quirk}:${TURN_PASSWORD:-quirk_turn}
+      --lt-cred-mech
+      --fingerprint
+      --no-tls
+      --no-dtls
+      --log-file=stdout
+
+networks:
+  quirk-net:
+    driver: bridge
 
 volumes:
   postgres_data:

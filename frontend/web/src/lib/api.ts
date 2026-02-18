@@ -1,6 +1,13 @@
 import type { AuthResponse, User, ServerListItem, Server, Channel, Message } from './types';
 
-const API_BASE = 'http://localhost:8080/backend/api';
+function getApiBase(): string {
+	if (typeof window !== 'undefined') {
+		return `${window.location.origin}/backend/api`;
+	}
+	return 'http://localhost:8080/backend/api';
+}
+
+const API_BASE = getApiBase();
 
 function getToken(): string | null {
 	if (typeof window === 'undefined') return null;

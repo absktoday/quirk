@@ -14,10 +14,11 @@ public class Channel {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(columnDefinition = "uuid")
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "server_id", nullable = false)
+    @JoinColumn(name = "server_id", nullable = false, columnDefinition = "uuid")
     private Server server;
 
     @Column(nullable = false, length = 100)

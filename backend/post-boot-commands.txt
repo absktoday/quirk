@@ -1,0 +1,2 @@
+create-jdbc-connection-pool --datasourceclassname org.postgresql.ds.PGSimpleDataSource --restype javax.sql.DataSource --property serverName=${ENV=POSTGRES_HOST}:portNumber=${ENV=POSTGRES_PORT}:databaseName=${ENV=POSTGRES_DB}:user=${ENV=POSTGRES_USER}:password=${ENV=POSTGRES_PASSWORD} QuirkPool
+create-jdbc-resource --connectionpoolid QuirkPool jdbc/quirk

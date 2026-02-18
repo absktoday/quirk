@@ -12,6 +12,7 @@ public class Server {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(columnDefinition = "uuid")
     private UUID id;
 
     @Column(nullable = false, length = 100)
@@ -21,7 +22,7 @@ public class Server {
     private String iconUrl;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "owner_id", nullable = false)
+    @JoinColumn(name = "owner_id", nullable = false, columnDefinition = "uuid")
     private User owner;
 
     @Column(name = "invite_code", nullable = false, unique = true, length = 12)
