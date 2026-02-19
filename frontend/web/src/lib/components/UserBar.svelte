@@ -5,6 +5,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { LogOut } from '@lucide/svelte';
+	import ThemeToggle from './ThemeToggle.svelte';
 
 	const auth = getAuth();
 
@@ -14,23 +15,23 @@
 	}
 </script>
 
-<div
-	class="border-quirk-border bg-quirk-bg-darkest/50 flex h-14 shrink-0 items-center gap-2 border-t px-3"
->
+<div class="flex h-14 shrink-0 items-center gap-2 border-t border-border bg-background/50 px-3">
 	<!-- Avatar -->
 	<Avatar.Root class="size-8">
-		<Avatar.Fallback class="bg-quirk-accent text-xs font-semibold text-white">
+		<Avatar.Fallback class="bg-primary text-xs font-semibold text-primary-foreground">
 			{auth.user?.username?.charAt(0).toUpperCase() || '?'}
 		</Avatar.Fallback>
 	</Avatar.Root>
 
 	<!-- User info -->
 	<div class="min-w-0 flex-1">
-		<p class="text-quirk-text-primary truncate text-sm font-medium">
+		<p class="truncate text-sm font-medium text-foreground">
 			{auth.user?.displayName || auth.user?.username}
 		</p>
-		<p class="text-quirk-text-muted truncate text-[11px]">Online</p>
+		<p class="truncate text-[11px] text-muted-foreground">Online</p>
 	</div>
+
+	<ThemeToggle />
 
 	<!-- Logout -->
 	<Tooltip.Provider>
@@ -40,9 +41,9 @@
 					<Button
 						{...props}
 						variant="ghost"
-						size="icon-sm"
+						size="icon"
 						onclick={handleLogout}
-						class="text-quirk-text-muted hover:bg-quirk-bg-lighter hover:text-quirk-danger transition"
+						class="h-8 w-8 text-muted-foreground transition hover:bg-accent hover:text-destructive"
 					>
 						<LogOut class="size-4" />
 					</Button>

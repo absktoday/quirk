@@ -211,9 +211,9 @@
 
 <div class="flex flex-1 flex-col overflow-hidden">
 	<!-- Channel header -->
-	<div class="flex h-12 shrink-0 items-center border-b border-quirk-border px-4">
-		<Hash class="mr-2 h-5 w-5 text-quirk-text-muted" />
-		<h3 class="text-sm font-semibold text-quirk-text-primary">{channel.name}</h3>
+	<div class="flex h-12 shrink-0 items-center border-b border-border px-4">
+		<Hash class="mr-2 h-5 w-5 text-muted-foreground" />
+		<h3 class="text-sm font-semibold text-foreground">{channel.name}</h3>
 	</div>
 
 	<!-- Messages -->
@@ -221,14 +221,14 @@
 		<div class="px-4 py-4">
 			{#if loadingHistory && messages.length === 0}
 				<div class="flex items-center justify-center py-8">
-					<Loader2 class="h-6 w-6 animate-spin text-quirk-accent" />
+					<Loader2 class="h-6 w-6 animate-spin text-primary" />
 				</div>
 			{/if}
 
 			{#if !hasMore && messages.length > 0}
 				<div class="mb-6 text-center">
-					<p class="text-sm text-quirk-text-muted">
-						This is the beginning of <span class="font-semibold text-quirk-text-secondary"
+					<p class="text-sm text-muted-foreground">
+						This is the beginning of <span class="font-semibold text-foreground"
 							>#{channel.name}</span
 						>
 					</p>
@@ -239,24 +239,24 @@
 				<!-- Date separator -->
 				{#if shouldShowDate(i)}
 					<div class="my-4 flex items-center gap-4">
-						<div class="h-px flex-1 bg-quirk-border"></div>
-						<span class="text-xs font-medium text-quirk-text-muted"
+						<div class="h-px flex-1 bg-border"></div>
+						<span class="text-xs font-medium text-muted-foreground"
 							>{formatDate(msg.createdAt)}</span
 						>
-						<div class="h-px flex-1 bg-quirk-border"></div>
+						<div class="h-px flex-1 bg-border"></div>
 					</div>
 				{/if}
 
 				<!-- Message -->
 				{@const grouped = shouldGroupWithPrev(i)}
 				<div
-					class="group flex gap-3 rounded px-2 py-0.5 transition hover:bg-quirk-bg-medium/30 {grouped
+					class="group flex gap-3 rounded px-2 py-0.5 transition hover:bg-secondary/30 {grouped
 						? ''
 						: 'mt-3'}"
 				>
 					{#if grouped}
 						<div class="w-10 shrink-0">
-							<span class="hidden text-[11px] text-quirk-text-muted group-hover:inline"
+							<span class="hidden text-[11px] text-muted-foreground group-hover:inline"
 								>{formatTime(msg.createdAt)}</span
 							>
 						</div>
@@ -264,7 +264,7 @@
 						<!-- Avatar -->
 						<Avatar.Root class="size-10">
 							<Avatar.Fallback
-								class="bg-linear-to-br from-quirk-accent to-purple-500 text-sm font-semibold text-white"
+								class="bg-linear-to-br from-primary to-purple-500 text-sm font-semibold text-white"
 							>
 								{msg.author.displayName?.charAt(0).toUpperCase() ||
 									msg.author.username.charAt(0).toUpperCase()}
@@ -275,14 +275,14 @@
 					<div class="min-w-0 flex-1">
 						{#if !grouped}
 							<div class="flex items-baseline gap-2">
-								<span class="text-sm font-semibold text-quirk-text-primary hover:underline"
+								<span class="text-sm font-semibold text-foreground hover:underline"
 									>{msg.author.displayName || msg.author.username}</span
 								>
-								<span class="text-[11px] text-quirk-text-muted">{formatTime(msg.createdAt)}</span>
+								<span class="text-[11px] text-muted-foreground">{formatTime(msg.createdAt)}</span>
 							</div>
 						{/if}
 						<p
-							class="text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-quirk-text-primary/90"
+							class="text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-foreground/90"
 						>
 							{msg.content}
 						</p>
@@ -295,7 +295,7 @@
 	<!-- Typing indicator -->
 	<div class="h-5 px-4">
 		{#if typingDisplay}
-			<p class="text-xs text-quirk-text-muted italic">{typingDisplay}</p>
+			<p class="text-xs text-muted-foreground italic">{typingDisplay}</p>
 		{/if}
 	</div>
 
@@ -308,14 +308,14 @@
 				oninput={handleTyping}
 				onkeydown={handleKeydown}
 				placeholder="Message #{channel.name}"
-				class="w-full rounded-xl border-quirk-border bg-quirk-bg-medium px-4 py-6 pr-12 text-sm text-quirk-text-primary placeholder:text-quirk-text-muted focus-visible:ring-quirk-accent focus-visible:ring-offset-0"
+				class="w-full rounded-xl border-input bg-background px-4 py-6 pr-12 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring focus-visible:ring-offset-0"
 			/>
 			<Button
 				type="submit"
 				disabled={!newMessage.trim() || sending}
 				variant="ghost"
 				size="icon"
-				class="absolute top-1/2 right-2 -translate-y-1/2 text-quirk-text-muted transition hover:bg-transparent hover:text-quirk-accent disabled:opacity-30"
+				class="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground transition hover:bg-transparent hover:text-primary disabled:opacity-30"
 			>
 				<SendHorizontal class="h-5 w-5" />
 			</Button>

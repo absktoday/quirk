@@ -33,14 +33,14 @@
 
 <div class="flex flex-1 flex-col overflow-hidden">
 	<!-- Channel header -->
-	<div class="flex h-12 shrink-0 items-center border-b border-quirk-border px-4">
-		<Volume2 class="mr-2 h-5 w-5 text-quirk-text-muted" />
-		<h3 class="text-sm font-semibold text-quirk-text-primary">{channel.name}</h3>
+	<div class="flex h-12 shrink-0 items-center border-b border-border px-4">
+		<Volume2 class="mr-2 h-5 w-5 text-muted-foreground" />
+		<h3 class="text-sm font-semibold text-foreground">{channel.name}</h3>
 		{#if voice.connected && isThisChannel}
 			<span
-				class="ml-3 flex items-center gap-1.5 rounded-full bg-quirk-success/15 px-2.5 py-0.5 text-[11px] font-semibold text-quirk-success"
+				class="ml-3 flex items-center gap-1.5 rounded-full bg-green-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-green-500"
 			>
-				<div class="h-1.5 w-1.5 animate-pulse rounded-full bg-quirk-success"></div>
+				<div class="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500"></div>
 				Connected
 			</span>
 		{/if}
@@ -52,15 +52,15 @@
 			<!-- Join prompt -->
 			<div class="flex w-full max-w-md flex-col items-center gap-8">
 				<div
-					class="flex h-32 w-32 items-center justify-center rounded-[2.5rem] bg-linear-to-br from-quirk-accent/20 to-purple-500/20 shadow-inner"
+					class="flex h-32 w-32 items-center justify-center rounded-[2.5rem] bg-linear-to-br from-primary/20 to-purple-500/20 shadow-inner"
 				>
-					<AudioLines class="h-16 w-16 text-quirk-accent" />
+					<AudioLines class="h-16 w-16 text-primary" />
 				</div>
 				<div class="text-center">
-					<h2 class="mb-3 text-3xl font-bold text-quirk-text-primary">{channel.name}</h2>
-					<p class="mb-8 leading-relaxed text-quirk-text-secondary">
+					<h2 class="mb-3 text-3xl font-bold text-foreground">{channel.name}</h2>
+					<p class="mb-8 leading-relaxed text-muted-foreground">
 						{#if voice.connected}
-							You are currently in <span class="font-semibold text-quirk-text-primary"
+							You are currently in <span class="font-semibold text-foreground"
 								>{voice.currentChannel?.name}</span
 							>. Joining this channel will disconnect you from your current one.
 						{:else}
@@ -71,7 +71,7 @@
 
 				{#if voice.error}
 					<div
-						class="mb-4 w-full rounded-xl border border-quirk-danger/30 bg-quirk-danger/10 px-4 py-3 text-center text-sm text-quirk-danger"
+						class="mb-4 w-full rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-center text-sm text-destructive"
 					>
 						{voice.error}
 					</div>
@@ -89,12 +89,12 @@
 			<!-- Connecting -->
 			<div class="flex flex-col items-center gap-6">
 				<div class="relative">
-					<div class="absolute h-16 w-16 animate-ping rounded-full bg-quirk-accent/20"></div>
+					<div class="absolute h-16 w-16 animate-ping rounded-full bg-primary/20"></div>
 					<div
-						class="h-16 w-16 animate-spin rounded-full border-4 border-quirk-accent border-t-transparent shadow-lg"
+						class="h-16 w-16 animate-spin rounded-full border-4 border-primary border-t-transparent shadow-lg"
 					></div>
 				</div>
-				<p class="animate-pulse text-xl font-medium text-quirk-text-secondary">
+				<p class="animate-pulse text-xl font-medium text-muted-foreground">
 					Connecting to voice server...
 				</p>
 			</div>
@@ -109,28 +109,28 @@
 					<div class="flex flex-col items-center gap-4 transition-all duration-300">
 						<div class="group/avatar relative">
 							<Avatar.Root
-								class="size-28 ring-4 ring-offset-4 ring-offset-quirk-bg-dark transition-all {voice.muted
-									? 'ring-quirk-danger/30'
-									: 'ring-quirk-success/50'}"
+								class="size-28 ring-4 ring-offset-4 ring-offset-background transition-all {voice.muted
+									? 'ring-destructive/30'
+									: 'ring-green-500/50'}"
 							>
 								<Avatar.Fallback
-									class="bg-linear-to-br from-quirk-accent to-purple-500 text-3xl font-bold text-white uppercase"
+									class="bg-linear-to-br from-primary to-purple-500 text-3xl font-bold text-white uppercase"
 								>
 									{auth.user?.username?.charAt(0) || '?'}
 								</Avatar.Fallback>
 							</Avatar.Root>
 							{#if voice.muted}
 								<div
-									class="absolute -right-1 -bottom-1 flex h-9 w-9 items-center justify-center rounded-full border-4 border-quirk-bg-dark bg-quirk-danger text-white shadow-lg transition-transform group-hover/avatar:scale-110"
+									class="absolute -right-1 -bottom-1 flex h-9 w-9 items-center justify-center rounded-full border-4 border-background bg-destructive text-white shadow-lg transition-transform group-hover/avatar:scale-110"
 								>
 									<MicOff class="h-5 w-5" />
 								</div>
 							{/if}
 						</div>
 						<div class="text-center">
-							<p class="text-lg font-bold text-quirk-text-primary">
+							<p class="text-lg font-bold text-foreground">
 								{auth.user?.displayName || auth.user?.username}
-								<span class="ml-1 text-xs font-normal text-quirk-text-muted">(You)</span>
+								<span class="ml-1 text-xs font-normal text-muted-foreground">(You)</span>
 							</p>
 						</div>
 					</div>
@@ -140,9 +140,9 @@
 						<div class="flex flex-col items-center gap-4 transition-all duration-300">
 							<div class="group/avatar relative">
 								<Avatar.Root
-									class="size-28 ring-4 ring-offset-4 ring-offset-quirk-bg-dark transition-all {peer.muted
-										? 'ring-quirk-danger/30'
-										: 'ring-quirk-success/50'}"
+									class="size-28 ring-4 ring-offset-4 ring-offset-background transition-all {peer.muted
+										? 'ring-destructive/30'
+										: 'ring-green-500/50'}"
 								>
 									<Avatar.Fallback
 										class="bg-linear-to-br from-emerald-500 to-teal-500 text-3xl font-bold text-white uppercase"
@@ -152,20 +152,20 @@
 								</Avatar.Root>
 								{#if peer.muted}
 									<div
-										class="absolute -right-1 -bottom-1 flex h-9 w-9 items-center justify-center rounded-full border-4 border-quirk-bg-dark bg-quirk-danger text-white shadow-lg"
+										class="absolute -right-1 -bottom-1 flex h-9 w-9 items-center justify-center rounded-full border-4 border-background bg-destructive text-white shadow-lg"
 									>
 										<MicOff class="h-5 w-5" />
 									</div>
 								{/if}
 							</div>
-							<p class="text-lg font-bold text-quirk-text-primary">{peer.username}</p>
+							<p class="text-lg font-bold text-foreground">{peer.username}</p>
 						</div>
 					{/each}
 				</div>
 
 				<!-- Controls -->
 				<div
-					class="mt-12 flex items-center gap-6 rounded-3xl border border-quirk-border bg-quirk-bg-darkest px-8 py-4 shadow-2xl"
+					class="mt-12 flex items-center gap-6 rounded-3xl border border-border bg-background px-8 py-4 shadow-2xl"
 				>
 					<!-- Mute -->
 					<Button
@@ -195,14 +195,14 @@
 						{/if}
 					</Button>
 
-					<div class="mx-2 h-10 w-px bg-quirk-border"></div>
+					<div class="mx-2 h-10 w-px bg-border"></div>
 
 					<!-- Disconnect -->
 					<Button
 						variant="destructive"
 						size="icon"
 						onclick={leaveVoice}
-						class="size-16 rounded-2xl shadow-lg shadow-quirk-danger/20 transition-all hover:bg-quirk-danger active:scale-90"
+						class="size-16 rounded-2xl shadow-lg shadow-destructive/20 transition-all hover:bg-destructive active:scale-90"
 					>
 						<PhoneOff class="size-7" />
 					</Button>
@@ -212,13 +212,13 @@
 			<!-- Shows "In another channel" message -->
 			<div class="max-w-sm text-center">
 				<div class="mb-6 flex justify-center">
-					<div class="rounded-full bg-quirk-bg-lighter p-6">
-						<Volume2 class="h-12 w-12 text-quirk-text-muted" />
+					<div class="rounded-full bg-secondary p-6">
+						<Volume2 class="h-12 w-12 text-muted-foreground" />
 					</div>
 				</div>
-				<h3 class="mb-2 text-xl font-bold text-quirk-text-primary">Already in voice</h3>
-				<p class="mb-8 text-quirk-text-secondary">
-					You are currently in <span class="font-medium text-quirk-text-primary"
+				<h3 class="mb-2 text-xl font-bold text-foreground">Already in voice</h3>
+				<p class="mb-8 text-muted-foreground">
+					You are currently in <span class="font-medium text-foreground"
 						>{voice.currentChannel?.name}</span
 					>. Do you want to switch to this channel instead?
 				</p>

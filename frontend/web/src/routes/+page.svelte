@@ -88,10 +88,7 @@
 	}
 </script>
 
-<div
-	class="flex h-screen overflow-hidden bg-quirk-bg-darkest text-quirk-text-primary"
-	style="background-color: #0b0c0f;"
->
+<div class="flex h-screen overflow-hidden bg-background text-foreground">
 	<!-- Server sidebar (icon strip) -->
 	<ServerSidebar
 		{servers}
@@ -103,7 +100,9 @@
 
 	<!-- Channel sidebar -->
 	{#if selectedServer}
-		<div class="flex w-60 shrink-0 flex-col border-r border-quirk-border bg-quirk-bg-dark">
+		<div
+			class="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground"
+		>
 			<ChannelSidebar
 				server={selectedServer}
 				{channels}

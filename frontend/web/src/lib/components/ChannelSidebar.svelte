@@ -45,8 +45,8 @@
 
 <div class="flex flex-1 flex-col overflow-hidden">
 	<!-- Server name header -->
-	<div class="flex h-12 shrink-0 items-center justify-between border-b border-quirk-border px-4">
-		<h2 class="truncate text-sm font-semibold text-quirk-text-primary">{server.name}</h2>
+	<div class="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
+		<h2 class="truncate text-sm font-semibold text-foreground">{server.name}</h2>
 		<Tooltip.Provider>
 			<Tooltip.Root>
 				<Tooltip.Trigger>
@@ -58,7 +58,7 @@
 							onclick={() => {
 								navigator.clipboard.writeText(server.inviteCode);
 							}}
-							class="text-quirk-text-muted hover:bg-quirk-bg-lighter hover:text-quirk-text-secondary"
+							class="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
 						>
 							<UserPlus class="h-4 w-4" />
 						</Button>
@@ -77,7 +77,7 @@
 			<!-- Text channels -->
 			<div class="mb-4">
 				<div class="flex items-center justify-between px-2 pb-1">
-					<span class="text-[11px] font-semibold tracking-wide text-quirk-text-muted uppercase"
+					<span class="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
 						>Text Channels</span
 					>
 					<Button
@@ -87,7 +87,7 @@
 							showCreate = true;
 							newType = 'TEXT';
 						}}
-						class="h-5 w-5 p-0 text-quirk-text-muted hover:text-quirk-text-secondary"
+						class="h-5 w-5 p-0 text-muted-foreground hover:text-accent-foreground"
 					>
 						<Plus class="h-4 w-4" />
 					</Button>
@@ -99,10 +99,10 @@
 						onclick={() => onSelectChannel(channel)}
 						class="group flex w-full justify-start gap-2 rounded-md px-2 py-1.5 transition
 							{isSelected
-							? 'bg-quirk-bg-lighter text-quirk-text-primary'
-							: 'hover:bg-quirk-bg-light/50 text-quirk-text-secondary hover:text-quirk-text-primary'}"
+							? 'bg-accent text-accent-foreground'
+							: 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground'}"
 					>
-						<Hash class="h-4 w-4 text-quirk-text-muted" />
+						<Hash class="h-4 w-4 text-muted-foreground" />
 						<span class="truncate text-sm">{channel.name}</span>
 					</Button>
 				{/each}
@@ -111,7 +111,7 @@
 			<!-- Voice channels -->
 			<div class="pb-4">
 				<div class="flex items-center justify-between px-2 pb-1">
-					<span class="text-[11px] font-semibold tracking-wide text-quirk-text-muted uppercase"
+					<span class="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
 						>Voice Channels</span
 					>
 					<Button
@@ -121,7 +121,7 @@
 							showCreate = true;
 							newType = 'VOICE';
 						}}
-						class="h-5 w-5 p-0 text-quirk-text-muted hover:text-quirk-text-secondary"
+						class="h-5 w-5 p-0 text-muted-foreground hover:text-accent-foreground"
 					>
 						<Plus class="h-4 w-4" />
 					</Button>
@@ -133,10 +133,10 @@
 						onclick={() => onSelectChannel(channel)}
 						class="group flex w-full justify-start gap-2 rounded-md px-2 py-1.5 transition
 							{isSelected
-							? 'bg-quirk-bg-lighter text-quirk-text-primary'
-							: 'hover:bg-quirk-bg-light/50 text-quirk-text-secondary hover:text-quirk-text-primary'}"
+							? 'bg-accent text-accent-foreground'
+							: 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground'}"
 					>
-						<Volume2 class="h-4 w-4 text-quirk-text-muted" />
+						<Volume2 class="h-4 w-4 text-muted-foreground" />
 						<span class="truncate text-sm">{channel.name}</span>
 					</Button>
 				{/each}
@@ -151,10 +151,8 @@
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
 		role="dialog"
 	>
-		<div
-			class="w-full max-w-sm rounded-xl border border-quirk-border bg-quirk-bg-dark p-6 shadow-2xl"
-		>
-			<h3 class="mb-4 text-lg font-bold text-quirk-text-primary">
+		<div class="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-2xl">
+			<h3 class="mb-4 text-lg font-bold text-foreground">
 				Create {newType === 'TEXT' ? 'text' : 'voice'} channel
 			</h3>
 			<form
@@ -167,13 +165,13 @@
 					type="text"
 					bind:value={newName}
 					placeholder={newType === 'TEXT' ? 'new-channel' : 'Voice Room'}
-					class="mb-4 w-full rounded-lg border border-quirk-border bg-quirk-bg-medium px-4 py-2.5 text-quirk-text-primary placeholder-quirk-text-muted transition focus:border-quirk-accent focus:ring-1 focus:ring-quirk-accent focus:outline-none"
+					class="mb-4 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
 				/>
 				<div class="flex items-center justify-end gap-2">
 					<Button
 						variant="ghost"
 						onclick={() => (showCreate = false)}
-						class="text-quirk-text-secondary hover:text-quirk-text-primary"
+						class="text-muted-foreground hover:text-foreground"
 					>
 						Cancel
 					</Button>

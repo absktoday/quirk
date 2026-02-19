@@ -69,7 +69,7 @@
 	}
 </script>
 
-<div class="flex h-full w-[72px] shrink-0 flex-col items-center gap-2 bg-quirk-bg-darkest py-3">
+<div class="flex h-full w-[72px] shrink-0 flex-col items-center gap-2 bg-background py-3">
 	<Tooltip.Provider>
 		<!-- Home / DM button -->
 		<Tooltip.Root>
@@ -79,10 +79,10 @@
 						{...props}
 						variant="ghost"
 						size="icon"
-						class="group h-12 w-12 rounded-2xl bg-quirk-bg-medium transition-all duration-200 hover:rounded-xl hover:bg-quirk-accent"
+						class="group h-12 w-12 rounded-2xl bg-secondary transition-all duration-200 hover:rounded-xl hover:bg-primary"
 					>
 						<MessageSquare
-							class="h-6 w-6 text-quirk-text-secondary transition group-hover:text-white"
+							class="h-6 w-6 text-muted-foreground transition group-hover:text-primary-foreground"
 						/>
 					</Button>
 				{/snippet}
@@ -90,7 +90,7 @@
 			<Tooltip.Content side="right"><p>Home</p></Tooltip.Content>
 		</Tooltip.Root>
 
-		<div class="mx-4 my-0.5 h-px w-8 bg-quirk-border"></div>
+		<div class="mx-4 my-0.5 h-px w-8 bg-border"></div>
 
 		<!-- Server list -->
 		<ScrollArea class="w-full flex-1">
@@ -101,11 +101,11 @@
 						<!-- Selection indicator -->
 						{#if isSelected}
 							<div
-								class="absolute top-1 -left-0.5 h-10 w-1 rounded-r-full bg-quirk-accent transition-all"
+								class="absolute top-1 -left-0.5 h-10 w-1 rounded-r-full bg-primary transition-all"
 							></div>
 						{:else}
 							<div
-								class="absolute top-3 -left-0.5 h-5 w-1 scale-0 rounded-r-full bg-quirk-text-primary transition-all group-hover:scale-100"
+								class="absolute top-3 -left-0.5 h-5 w-1 scale-0 rounded-r-full bg-foreground transition-all group-hover:scale-100"
 							></div>
 						{/if}
 
@@ -119,8 +119,8 @@
 										size="icon"
 										class="h-12 w-12 p-0 transition-all duration-200 
 											{isSelected
-											? 'rounded-xl bg-quirk-accent'
-											: 'rounded-2xl bg-quirk-bg-medium hover:rounded-xl hover:bg-quirk-accent'}"
+											? 'rounded-xl bg-primary'
+											: 'rounded-2xl bg-secondary hover:rounded-xl hover:bg-primary'}"
 									>
 										<Avatar.Root class="size-full">
 											{#if server.iconUrl}
@@ -132,8 +132,8 @@
 											{/if}
 											<Avatar.Fallback
 												class="bg-transparent text-sm font-semibold {isSelected
-													? 'text-white'
-													: 'text-quirk-text-secondary group-hover:text-white'}"
+													? 'text-primary-foreground'
+													: 'text-muted-foreground group-hover:text-primary-foreground'}"
 											>
 												{getInitials(server.name)}
 											</Avatar.Fallback>
@@ -146,7 +146,7 @@
 					</div>
 				{/each}
 
-				<div class="mx-4 my-0.5 h-px w-8 bg-quirk-border"></div>
+				<div class="mx-4 my-0.5 h-px w-8 bg-border"></div>
 
 				<!-- Create Server -->
 				<Tooltip.Root>
@@ -160,9 +160,9 @@
 								}}
 								variant="ghost"
 								size="icon"
-								class="group h-12 w-12 rounded-2xl bg-quirk-bg-medium transition-all duration-200 hover:rounded-xl hover:bg-quirk-success"
+								class="group h-12 w-12 rounded-2xl bg-secondary transition-all duration-200 hover:rounded-xl hover:bg-green-600"
 							>
-								<Plus class="h-6 w-6 text-quirk-success transition group-hover:text-white" />
+								<Plus class="h-6 w-6 text-green-500 transition group-hover:text-white" />
 							</Button>
 						{/snippet}
 					</Tooltip.Trigger>
@@ -181,9 +181,11 @@
 								}}
 								variant="ghost"
 								size="icon"
-								class="group h-12 w-12 rounded-2xl bg-quirk-bg-medium transition-all duration-200 hover:rounded-xl hover:bg-quirk-accent"
+								class="group h-12 w-12 rounded-2xl bg-secondary transition-all duration-200 hover:rounded-xl hover:bg-primary"
 							>
-								<UserPlus class="h-5 w-5 text-quirk-accent transition group-hover:text-white" />
+								<UserPlus
+									class="h-5 w-5 text-primary transition group-hover:text-primary-foreground"
+								/>
 							</Button>
 						{/snippet}
 					</Tooltip.Trigger>
@@ -200,15 +202,13 @@
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
 		role="dialog"
 	>
-		<div
-			class="w-full max-w-md rounded-xl border border-quirk-border bg-quirk-bg-dark p-6 shadow-2xl"
-		>
-			<h2 class="mb-1 text-xl font-bold text-quirk-text-primary">Create a server</h2>
-			<p class="mb-5 text-sm text-quirk-text-secondary">Give your server a name to get started.</p>
+		<div class="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
+			<h2 class="mb-1 text-xl font-bold text-foreground">Create a server</h2>
+			<p class="mb-5 text-sm text-muted-foreground">Give your server a name to get started.</p>
 
 			{#if error}
 				<div
-					class="mb-4 rounded-lg border border-quirk-danger/30 bg-quirk-danger/10 px-3 py-2 text-sm text-quirk-danger"
+					class="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
 				>
 					{error}
 				</div>
@@ -220,7 +220,7 @@
 					handleCreate();
 				}}
 			>
-				<label for="server-name" class="mb-1.5 block text-sm font-medium text-quirk-text-secondary"
+				<label for="server-name" class="mb-1.5 block text-sm font-medium text-muted-foreground"
 					>Server name</label
 				>
 				<input
@@ -228,13 +228,13 @@
 					type="text"
 					bind:value={newServerName}
 					placeholder="My Awesome Server"
-					class="mb-5 w-full rounded-lg border border-quirk-border bg-quirk-bg-medium px-4 py-2.5 text-quirk-text-primary placeholder-quirk-text-muted transition focus:border-quirk-accent focus:ring-1 focus:ring-quirk-accent focus:outline-none"
+					class="mb-5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
 				/>
 				<div class="flex items-center justify-end gap-2">
 					<Button
 						variant="ghost"
 						onclick={() => (showCreateModal = false)}
-						class="text-quirk-text-secondary hover:text-quirk-text-primary"
+						class="text-muted-foreground hover:text-foreground"
 					>
 						Cancel
 					</Button>
@@ -257,17 +257,15 @@
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
 		role="dialog"
 	>
-		<div
-			class="w-full max-w-md rounded-xl border border-quirk-border bg-quirk-bg-dark p-6 shadow-2xl"
-		>
-			<h2 class="mb-1 text-xl font-bold text-quirk-text-primary">Join a server</h2>
-			<p class="mb-5 text-sm text-quirk-text-secondary">
+		<div class="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
+			<h2 class="mb-1 text-xl font-bold text-foreground">Join a server</h2>
+			<p class="mb-5 text-sm text-muted-foreground">
 				Enter an invite code to join an existing server.
 			</p>
 
 			{#if error}
 				<div
-					class="mb-4 rounded-lg border border-quirk-danger/30 bg-quirk-danger/10 px-3 py-2 text-sm text-quirk-danger"
+					class="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
 				>
 					{error}
 				</div>
@@ -279,7 +277,7 @@
 					handleJoin();
 				}}
 			>
-				<label for="invite-code" class="mb-1.5 block text-sm font-medium text-quirk-text-secondary"
+				<label for="invite-code" class="mb-1.5 block text-sm font-medium text-muted-foreground"
 					>Invite code</label
 				>
 				<input
@@ -287,13 +285,13 @@
 					type="text"
 					bind:value={inviteCode}
 					placeholder="abc123xy"
-					class="mb-5 w-full rounded-lg border border-quirk-border bg-quirk-bg-medium px-4 py-2.5 text-quirk-text-primary placeholder-quirk-text-muted transition focus:border-quirk-accent focus:ring-1 focus:ring-quirk-accent focus:outline-none"
+					class="mb-5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
 				/>
 				<div class="flex items-center justify-end gap-2">
 					<Button
 						variant="ghost"
 						onclick={() => (showJoinModal = false)}
-						class="text-quirk-text-secondary hover:text-quirk-text-primary"
+						class="text-muted-foreground hover:text-foreground"
 					>
 						Cancel
 					</Button>

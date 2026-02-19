@@ -5,6 +5,7 @@
 	import { initAuth, getAuth } from '$lib/auth.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { ModeWatcher } from 'mode-watcher';
 
 	let { children } = $props();
 
@@ -12,10 +13,6 @@
 
 	onMount(async () => {
 		console.log('Layout: onMount starting');
-
-		// Force dark background via JS as a fallback
-		document.body.style.backgroundColor = '#0b0c0f';
-		document.body.style.color = '#f8f9fa';
 
 		window.addEventListener('error', (event) => {
 			console.error('GLOBAL ERROR CAPTURED:', event.error);
@@ -56,11 +53,10 @@
 	<title>Quirk</title>
 </svelte:head>
 
+<ModeWatcher />
+
 {#if auth.loading}
-	<div
-		class="flex h-screen items-center justify-center bg-quirk-bg-darkest text-quirk-text-primary"
-		style="background-color: #0b0c0f; color: #f8f9fa;"
-	>
+	<div class="flex h-screen items-center justify-center bg-background text-foreground">
 		<div class="flex flex-col items-center gap-4">
 			<div
 				class="h-10 w-10 animate-spin rounded-full border-3 border-quirk-accent border-t-transparent"
@@ -69,10 +65,7 @@
 		</div>
 	</div>
 {:else}
-	<div
-		class="h-full w-full bg-quirk-bg-darkest text-quirk-text-primary"
-		style="background-color: #0b0c0f; color: #f8f9fa;"
-	>
+	<div class="h-full w-full bg-background text-foreground">
 		{@render children()}
 	</div>
 {/if}
