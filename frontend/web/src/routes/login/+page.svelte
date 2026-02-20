@@ -6,7 +6,6 @@
 	import { Label } from '$lib/components/ui/label';
 
 	let email = $state('');
-	let password = $state('');
 	let error = $state('');
 	let submitting = $state(false);
 
@@ -15,7 +14,7 @@
 		error = '';
 		submitting = true;
 		try {
-			await loginUser(email, password);
+			await loginUser(email);
 			goto('/');
 		} catch (err: any) {
 			error = err.message || 'Login failed';
@@ -61,24 +60,12 @@
 					/>
 				</div>
 
-				<div>
-					<Label for="password" class="mb-1.5 block text-muted-foreground">Password</Label>
-					<Input
-						id="password"
-						type="password"
-						bind:value={password}
-						required
-						placeholder="••••••••"
-						class="w-full"
-					/>
-				</div>
-
 				<Button
 					type="submit"
 					disabled={submitting}
 					class="h-11 w-full text-base font-semibold shadow-lg shadow-primary/30 transition hover:shadow-xl"
 				>
-					{submitting ? 'Signing in...' : 'Sign In'}
+					{submitting ? 'Sign in with Passkey...' : 'Sign in with Passkey'}
 				</Button>
 			</form>
 

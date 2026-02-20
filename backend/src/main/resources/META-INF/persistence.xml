@@ -8,11 +8,12 @@
         <class>io.absk.quirk.backend.entities.Server</class>
         <class>io.absk.quirk.backend.entities.ServerMember</class>
         <class>io.absk.quirk.backend.entities.User</class>
+        <class>io.absk.quirk.backend.entities.UserCredential</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
             <!-- EclipseLink-specific (Payara's default JPA provider) -->
-            <property name="eclipselink.logging.level" value="FINE"/>
-            <property name="eclipselink.logging.level.sql" value="FINE"/>
+            <property name="eclipselink.logging.level" value="INFO"/>
+            <property name="eclipselink.logging.level.sql" value="INFO"/>
             <property name="jakarta.persistence.schema-generation.database.action" value="create"/>
         </properties>
     </persistence-unit>

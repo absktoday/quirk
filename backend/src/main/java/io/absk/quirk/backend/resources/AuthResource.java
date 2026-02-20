@@ -1,8 +1,13 @@
 package io.absk.quirk.backend.resources;
 
+import com.yubico.webauthn.*;
+import com.yubico.webauthn.data.*;
 import io.absk.quirk.backend.auth.JwtUtil;
-import io.absk.quirk.backend.auth.PasswordUtil;
+import io.absk.quirk.backend.auth.WebAuthnCredentialRepository;
 import io.absk.quirk.backend.entities.User;
+import io.absk.quirk.backend.entities.UserCredential;
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
@@ -13,9 +18,13 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
+import java.util.Collections;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Path("auth")
+@ApplicationScoped
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class AuthResource {
@@ -26,17 +35,42 @@ public class AuthResource {
     @Inject
     private JwtUtil jwtUtil;
 
-    // --- DTOs ---
+    @Inject
+    private WebAuthnCredentialRepository credentialRepository;
 
+    private RelyingParty relyingParty;
+
+    private final Map<String, String> registerRequestCache = new ConcurrentHashMap<>();
+    private final Map<String, String> loginRequestCache = new ConcurrentHashMap<>();
+    private final Map<String, RegisterRequest> pendingUserDetails = new ConcurrentHashMap<>();
+
+    @PostConstruct
+    public void init() {
+        RelyingPartyIdentity rpIdentity = RelyingPartyIdentity.builder()
+            .id("localhost") 
+            .name("Quirk Chat")
+            .build();
+            
+        this.relyingParty = RelyingParty.builder()
+            .identity(rpIdentity)
+            .credentialRepository(credentialRepository)
+            .origins(Collections.singleton("http://localhost:5173"))
+            .build();
+    }
+
+    // --- DTOs ---
     public static class RegisterRequest {
         public String username;
         public String email;
-        public String password;
     }
 
     public static class LoginRequest {
         public String email;
-        public String password;
+    }
+    
+    public static class WebAuthnClientResponse {
+        public String identifier; // username or email
+        public String responseJson; 
     }
 
     public static class AuthResponse {
@@ -69,84 +103,176 @@ public class AuthResource {
         }
     }
 
-    // --- Endpoints ---
+    // --- WEBAUTHN ENDPOINTS ---
 
     @POST
-    @Path("register")
-    @Transactional
-    public Response register(RegisterRequest req) {
-        if (req.username == null || req.email == null || req.password == null) {
+    @Path("webauthn/register/options")
+    public Response registerOptions(RegisterRequest req) {
+        if (req.username == null || req.email == null) {
             return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\":\"username, email, and password are required\"}")
-                    .build();
+                    .entity("{\"error\":\"username and email required\"}").build();
         }
 
-        if (req.username.length() < 3 || req.username.length() > 32) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\":\"Username must be 3-32 characters\"}")
-                    .build();
-        }
-
-        if (req.password.length() < 6) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\":\"Password must be at least 6 characters\"}")
-                    .build();
-        }
-
-        // Check uniqueness
         Long existingCount = em.createQuery(
-                "SELECT COUNT(u) FROM User u WHERE u.username = :username OR u.email = :email", Long.class)
-                .setParameter("username", req.username)
-                .setParameter("email", req.email)
+                "SELECT COUNT(u) FROM User u WHERE u.username = :u OR u.email = :e", Long.class)
+                .setParameter("u", req.username)
+                .setParameter("e", req.email)
                 .getSingleResult();
 
         if (existingCount > 0) {
             return Response.status(Response.Status.CONFLICT)
-                    .entity("{\"error\":\"Username or email already taken\"}")
-                    .build();
+                    .entity("{\"error\":\"Username or email already taken\"}").build();
         }
 
-        User user = new User();
-        user.setUsername(req.username);
-        user.setEmail(req.email);
-        user.setPasswordHash(PasswordUtil.hash(req.password));
-        em.persist(user);
-        em.flush();
+        byte[] userHandle = UUID.randomUUID().toString().getBytes();
 
-        String token = jwtUtil.generateToken(user.getId(), user.getUsername());
-        return Response.status(Response.Status.CREATED)
-                .entity(new AuthResponse(token, UserDTO.from(user)))
-                .build();
+        try {
+            PublicKeyCredentialCreationOptions request = relyingParty.startRegistration(StartRegistrationOptions.builder()
+                .user(UserIdentity.builder()
+                    .name(req.username)
+                    .displayName(req.username)
+                    .id(new ByteArray(userHandle))
+                    .build())
+                .build());
+                
+            pendingUserDetails.put(req.username, req);
+            registerRequestCache.put(req.username, request.toJson());
+            
+            return Response.ok(request.toCredentialsCreateJson()).build();
+        } catch (Exception e) {
+            return Response.serverError().entity("{\"error\":\"Failed to generate options\"}").build();
+        }
     }
 
     @POST
-    @Path("login")
-    public Response login(LoginRequest req) {
-        if (req.email == null || req.password == null) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\":\"email and password are required\"}")
-                    .build();
+    @Path("webauthn/register")
+    @Transactional
+    public Response registerFinish(WebAuthnClientResponse req) {
+        if (req.identifier == null || req.responseJson == null) {
+            return Response.status(400).entity("{\"error\":\"Invalid request\"}").build();
         }
 
-        User user;
+        String requestJson = registerRequestCache.remove(req.identifier);
+        RegisterRequest userDetails = pendingUserDetails.remove(req.identifier);
+
+        if (requestJson == null || userDetails == null) {
+            return Response.status(400).entity("{\"error\":\"Session expired or invalid\"}").build();
+        }
+
         try {
-            user = em.createQuery("SELECT u FROM User u WHERE u.email = :email", User.class)
-                    .setParameter("email", req.email)
+            PublicKeyCredentialCreationOptions request = PublicKeyCredentialCreationOptions.fromJson(requestJson);
+            PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> pkc = 
+                PublicKeyCredential.parseRegistrationResponseJson(req.responseJson);
+                
+            RegistrationResult result = relyingParty.finishRegistration(FinishRegistrationOptions.builder()
+                .request(request)
+                .response(pkc)
+                .build());
+
+            User user = new User();
+            user.setId(UUID.fromString(new String(request.getUser().getId().getBytes())));
+            user.setUsername(userDetails.username);
+            user.setEmail(userDetails.email);
+            em.persist(user);
+
+            UserCredential cred = new UserCredential();
+            cred.setCredentialId(result.getKeyId().getId().getBytes());
+            cred.setPublicKeyCose(result.getPublicKeyCose().getBytes());
+            cred.setUserHandle(request.getUser().getId().getBytes());
+            cred.setSignatureCount(result.getSignatureCount());
+            cred.setUser(user);
+            em.persist(cred);
+
+            em.flush();
+
+            String token = jwtUtil.generateToken(user.getId(), user.getUsername());
+            return Response.status(Response.Status.CREATED)
+                    .entity(new AuthResponse(token, UserDTO.from(user)))
+                    .build();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Response.status(400).entity("{\"error\":\"Failed to verify registration\"}").build();
+        }
+    }
+
+    @POST
+    @Path("webauthn/login/options")
+    public Response loginOptions(LoginRequest req) {
+        if (req.email == null) {
+            return Response.status(400).entity("{\"error\":\"email required\"}").build();
+        }
+
+        try {
+            User user = em.createQuery("SELECT u FROM User u WHERE u.email = :e", User.class)
+                    .setParameter("e", req.email)
                     .getSingleResult();
+
+            AssertionRequest request = relyingParty.startAssertion(StartAssertionOptions.builder()
+                .username(user.getUsername())
+                .build());
+
+            loginRequestCache.put(req.email, request.toJson());
+            return Response.ok(request.toCredentialsGetJson()).build();
+
         } catch (NoResultException e) {
-            return Response.status(Response.Status.UNAUTHORIZED)
-                    .entity("{\"error\":\"Invalid credentials\"}")
-                    .build();
+            return Response.status(404).entity("{\"error\":\"User not found\"}").build();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Response.serverError().entity("{\"error\":\"Failed to generate options\"}").build();
+        }
+    }
+
+    @POST
+    @Path("webauthn/login")
+    @Transactional
+    public Response loginFinish(WebAuthnClientResponse req) {
+        if (req.identifier == null || req.responseJson == null) {
+            return Response.status(400).entity("{\"error\":\"Invalid request\"}").build();
         }
 
-        if (!PasswordUtil.verify(req.password, user.getPasswordHash())) {
-            return Response.status(Response.Status.UNAUTHORIZED)
-                    .entity("{\"error\":\"Invalid credentials\"}")
-                    .build();
+        String requestJson = loginRequestCache.remove(req.identifier);
+        if (requestJson == null) {
+            return Response.status(400).entity("{\"error\":\"Session expired or invalid\"}").build();
         }
 
-        String token = jwtUtil.generateToken(user.getId(), user.getUsername());
-        return Response.ok(new AuthResponse(token, UserDTO.from(user))).build();
+        try {
+            AssertionRequest request = AssertionRequest.fromJson(requestJson);
+            PublicKeyCredential<AuthenticatorAssertionResponse, ClientAssertionExtensionOutputs> pkc =
+                PublicKeyCredential.parseAssertionResponseJson(req.responseJson);
+
+            AssertionResult result = relyingParty.finishAssertion(FinishAssertionOptions.builder()
+                .request(request)
+                .response(pkc)
+                .build());
+
+            if (result.isSuccess()) {
+                String expectedUsername = request.getUsername().orElse(null);
+                if (expectedUsername == null) {
+                    expectedUsername = credentialRepository.getUsernameForUserHandle(result.getUserHandle()).orElse(null);
+                }
+
+                User user = em.createQuery("SELECT u FROM User u WHERE u.username = :u", User.class)
+                        .setParameter("u", expectedUsername)
+                        .getSingleResult();
+
+                // Update signature count
+                UserCredential cred = em.createQuery("SELECT c FROM UserCredential c WHERE c.credentialId = :cid", UserCredential.class)
+                        .setParameter("cid", result.getCredential().getCredentialId().getBytes())
+                        .getSingleResult();
+                cred.setSignatureCount(result.getSignatureCount());
+                em.merge(cred);
+
+                String token = jwtUtil.generateToken(user.getId(), user.getUsername());
+                return Response.ok(new AuthResponse(token, UserDTO.from(user))).build();
+            } else {
+                return Response.status(401).entity("{\"error\":\"Assertion failed\"}").build();
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Response.status(401).entity("{\"error\":\"Invalid assertion\"}").build();
+        }
     }
 
     @GET

@@ -7,8 +7,6 @@
 
 	let username = $state('');
 	let email = $state('');
-	let password = $state('');
-	let confirmPassword = $state('');
 	let error = $state('');
 	let submitting = $state(false);
 
@@ -16,14 +14,9 @@
 		e.preventDefault();
 		error = '';
 
-		if (password !== confirmPassword) {
-			error = 'Passwords do not match';
-			return;
-		}
-
 		submitting = true;
 		try {
-			await registerUser(username, email, password);
+			await registerUser(username, email);
 			goto('/');
 		} catch (err: any) {
 			error = err.message || 'Registration failed';
@@ -83,39 +76,12 @@
 					/>
 				</div>
 
-				<div>
-					<Label for="password" class="mb-1.5 block text-muted-foreground">Password</Label>
-					<Input
-						id="password"
-						type="password"
-						bind:value={password}
-						required
-						minlength={6}
-						placeholder="••••••••"
-						class="w-full"
-					/>
-				</div>
-
-				<div>
-					<Label for="confirm-password" class="mb-1.5 block text-muted-foreground"
-						>Confirm Password</Label
-					>
-					<Input
-						id="confirm-password"
-						type="password"
-						bind:value={confirmPassword}
-						required
-						placeholder="••••••••"
-						class="w-full"
-					/>
-				</div>
-
 				<Button
 					type="submit"
 					disabled={submitting}
 					class="h-11 w-full text-base font-semibold shadow-lg shadow-primary/30 transition hover:shadow-xl"
 				>
-					{submitting ? 'Creating account...' : 'Create Account'}
+					{submitting ? 'Creating account...' : 'Create Account with Passkey'}
 				</Button>
 			</form>
 

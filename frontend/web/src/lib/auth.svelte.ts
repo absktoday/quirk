@@ -46,15 +46,41 @@ export async function initAuth() {
 	}
 }
 
-export async function loginUser(email: string, password: string) {
-	const res = await api.login(email, password);
+import { startRegistration, startAuthentication } from '@simplewebauthn/browser';
+
+export async function loginUser(email: string) {
+	// 1. Get options from server
+	let options = await api.loginOptions(email);
+	if (typeof options === 'string') {
+		options = JSON.parse(options);
+	}
+	const authOptions = options.publicKey ? options.publicKey : options;
+
+	// 2. Pass options to authenticator
+	const authResp = await startAuthentication(authOptions);
+
+	// 3. Send response back to server
+	const res = await api.loginFinish(email, JSON.stringify(authResp));
+
 	localStorage.setItem('quirk_token', res.token);
 	token = res.token;
 	user = res.user;
 }
 
-export async function registerUser(username: string, email: string, password: string) {
-	const res = await api.register(username, email, password);
+export async function registerUser(username: string, email: string) {
+	// 1. Get options from server
+	let options = await api.registerOptions(username, email);
+	if (typeof options === 'string') {
+		options = JSON.parse(options);
+	}
+	const regOptions = options.publicKey ? options.publicKey : options;
+
+	// 2. Pass options to authenticator
+	const regResp = await startRegistration(regOptions);
+
+	// 3. Send response back to server
+	const res = await api.registerFinish(username, JSON.stringify(regResp));
+
 	localStorage.setItem('quirk_token', res.token);
 	token = res.token;
 	user = res.user;

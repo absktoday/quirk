@@ -66,24 +66,41 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
 // --- Auth ---
 
-export async function register(
-	username: string,
-	email: string,
-	password: string
-): Promise<AuthResponse> {
-	const res = await fetchWithTimeout(`${API_BASE}/auth/register`, {
+export async function registerOptions(username: string, email: string): Promise<any> {
+	const res = await fetchWithTimeout(`${API_BASE}/auth/webauthn/register/options`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ username, email, password })
+		body: JSON.stringify({ username, email })
+	});
+	return handleResponse<any>(res);
+}
+
+export async function registerFinish(
+	identifier: string,
+	responseJson: string
+): Promise<AuthResponse> {
+	const res = await fetchWithTimeout(`${API_BASE}/auth/webauthn/register`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ identifier, responseJson })
 	});
 	return handleResponse<AuthResponse>(res);
 }
 
-export async function login(email: string, password: string): Promise<AuthResponse> {
-	const res = await fetchWithTimeout(`${API_BASE}/auth/login`, {
+export async function loginOptions(email: string): Promise<any> {
+	const res = await fetchWithTimeout(`${API_BASE}/auth/webauthn/login/options`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ email, password })
+		body: JSON.stringify({ email })
+	});
+	return handleResponse<any>(res);
+}
+
+export async function loginFinish(identifier: string, responseJson: string): Promise<AuthResponse> {
+	const res = await fetchWithTimeout(`${API_BASE}/auth/webauthn/login`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ identifier, responseJson })
 	});
 	return handleResponse<AuthResponse>(res);
 }
