@@ -46,34 +46,53 @@ public class AuthResource {
 
     @PostConstruct
     public void init() {
+        String rpId = System.getenv("WEBAUTHN_RP_ID");
+        if (rpId == null || rpId.isBlank()) {
+            rpId = System.getProperty("quirk.webauthn.rp.id", "localhost");
+        }
+
+        String rpName = System.getenv("WEBAUTHN_RP_NAME");
+        if (rpName == null || rpName.isBlank()) {
+            rpName = System.getProperty("quirk.webauthn.rp.name", "Quirk");
+        }
+
+        String rpOrigin = System.getenv("WEBAUTHN_RP_ORIGIN");
+        if (rpOrigin == null || rpOrigin.isBlank()) {
+            rpOrigin = System.getProperty("quirk.webauthn.rp.origin", "http://localhost:5173");
+        }
+
         RelyingPartyIdentity rpIdentity = RelyingPartyIdentity.builder()
-            .id("localhost") 
-            .name("Quirk Chat")
-            .build();
-            
+                .id(rpId)
+                .name(rpName)
+                .build();
+
         this.relyingParty = RelyingParty.builder()
-            .identity(rpIdentity)
-            .credentialRepository(credentialRepository)
-            .origins(Collections.singleton("http://localhost:5173"))
-            .build();
+                .identity(rpIdentity)
+                .credentialRepository(credentialRepository)
+                .origins(Collections.singleton(rpOrigin))
+                .build();
     }
 
     // --- DTOs ---
     public static class RegisterRequest {
+
         public String username;
         public String email;
     }
 
     public static class LoginRequest {
+
         public String email;
     }
-    
+
     public static class WebAuthnClientResponse {
+
         public String identifier; // username or email
-        public String responseJson; 
+        public String responseJson;
     }
 
     public static class AuthResponse {
+
         public String token;
         public UserDTO user;
 
@@ -84,6 +103,7 @@ public class AuthResource {
     }
 
     public static class UserDTO {
+
         public String id;
         public String username;
         public String email;
@@ -104,7 +124,6 @@ public class AuthResource {
     }
 
     // --- WEBAUTHN ENDPOINTS ---
-
     @POST
     @Path("webauthn/register/options")
     public Response registerOptions(RegisterRequest req) {
@@ -128,16 +147,16 @@ public class AuthResource {
 
         try {
             PublicKeyCredentialCreationOptions request = relyingParty.startRegistration(StartRegistrationOptions.builder()
-                .user(UserIdentity.builder()
-                    .name(req.username)
-                    .displayName(req.username)
-                    .id(new ByteArray(userHandle))
-                    .build())
-                .build());
-                
+                    .user(UserIdentity.builder()
+                            .name(req.username)
+                            .displayName(req.username)
+                            .id(new ByteArray(userHandle))
+                            .build())
+                    .build());
+
             pendingUserDetails.put(req.username, req);
             registerRequestCache.put(req.username, request.toJson());
-            
+
             return Response.ok(request.toCredentialsCreateJson()).build();
         } catch (Exception e) {
             return Response.serverError().entity("{\"error\":\"Failed to generate options\"}").build();
@@ -161,13 +180,13 @@ public class AuthResource {
 
         try {
             PublicKeyCredentialCreationOptions request = PublicKeyCredentialCreationOptions.fromJson(requestJson);
-            PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> pkc = 
-                PublicKeyCredential.parseRegistrationResponseJson(req.responseJson);
-                
+            PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> pkc
+                    = PublicKeyCredential.parseRegistrationResponseJson(req.responseJson);
+
             RegistrationResult result = relyingParty.finishRegistration(FinishRegistrationOptions.builder()
-                .request(request)
-                .response(pkc)
-                .build());
+                    .request(request)
+                    .response(pkc)
+                    .build());
 
             User user = new User();
             user.setId(UUID.fromString(new String(request.getUser().getId().getBytes())));
@@ -209,8 +228,8 @@ public class AuthResource {
                     .getSingleResult();
 
             AssertionRequest request = relyingParty.startAssertion(StartAssertionOptions.builder()
-                .username(user.getUsername())
-                .build());
+                    .username(user.getUsername())
+                    .build());
 
             loginRequestCache.put(req.email, request.toJson());
             return Response.ok(request.toCredentialsGetJson()).build();
@@ -238,13 +257,13 @@ public class AuthResource {
 
         try {
             AssertionRequest request = AssertionRequest.fromJson(requestJson);
-            PublicKeyCredential<AuthenticatorAssertionResponse, ClientAssertionExtensionOutputs> pkc =
-                PublicKeyCredential.parseAssertionResponseJson(req.responseJson);
+            PublicKeyCredential<AuthenticatorAssertionResponse, ClientAssertionExtensionOutputs> pkc
+                    = PublicKeyCredential.parseAssertionResponseJson(req.responseJson);
 
             AssertionResult result = relyingParty.finishAssertion(FinishAssertionOptions.builder()
-                .request(request)
-                .response(pkc)
-                .build());
+                    .request(request)
+                    .response(pkc)
+                    .build());
 
             if (result.isSuccess()) {
                 String expectedUsername = request.getUsername().orElse(null);
