@@ -151,6 +151,30 @@ export async function createChannel(
 	return handleResponse<Channel>(res);
 }
 
+export async function deleteChannel(serverId: string, channelId: string): Promise<void> {
+	const res = await fetchWithTimeout(`${API_BASE}/servers/${serverId}/channels/${channelId}`, {
+		method: 'DELETE',
+		headers: authHeaders()
+	});
+	if (res.status !== 204 && !res.ok) {
+		const body = await res.json().catch(() => ({ error: 'Request failed' }));
+		throw new Error(body.error || `HTTP ${res.status}`);
+	}
+}
+
+export async function renameChannel(
+	serverId: string,
+	channelId: string,
+	newName: string
+): Promise<Channel> {
+	const res = await fetchWithTimeout(`${API_BASE}/servers/${serverId}/channels/${channelId}`, {
+		method: 'PUT',
+		headers: authHeaders(),
+		body: JSON.stringify({ name: newName })
+	});
+	return handleResponse<Channel>(res);
+}
+
 // --- Messages ---
 
 export async function getMessages(

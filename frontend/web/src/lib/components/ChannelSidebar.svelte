@@ -5,8 +5,10 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import * as ContextMenu from '$lib/components/ui/context-menu';
 	import { Input } from '$lib/components/ui/input';
-	import { Hash, Volume2, Plus, UserPlus } from '@lucide/svelte';
+	import { Hash, Volume2, Plus, UserPlus, Trash2, Pencil } from '@lucide/svelte';
+	import { getAuth } from '$lib/auth.svelte';
 
 	let {
 		server,
@@ -27,6 +29,18 @@
 	let newType = $state<'TEXT' | 'VOICE'>('TEXT');
 	let creating = $state(false);
 
+	let showDelete = $state(false);
+	let deletingChannel = $state<Channel | null>(null);
+	let deleting = $state(false);
+
+	let showRename = $state(false);
+	let renamingChannel = $state<Channel | null>(null);
+	let renameName = $state('');
+	let renaming = $state(false);
+
+	const auth = getAuth();
+	const isOwner = $derived(server.ownerId === auth.user?.id);
+
 	const textChannels = $derived(channels.filter((c) => c.type === 'TEXT'));
 	const voiceChannels = $derived(channels.filter((c) => c.type === 'VOICE'));
 
@@ -42,6 +56,35 @@
 			console.error(err);
 		}
 		creating = false;
+	}
+
+	async function handleDelete() {
+		if (!deletingChannel) return;
+		deleting = true;
+		try {
+			await api.deleteChannel(server.id, deletingChannel.id);
+			showDelete = false;
+			deletingChannel = null;
+			onChannelCreated();
+		} catch (err) {
+			console.error(err);
+		}
+		deleting = false;
+	}
+
+	async function handleRename() {
+		if (!renamingChannel || !renameName.trim()) return;
+		renaming = true;
+		try {
+			await api.renameChannel(server.id, renamingChannel.id, renameName.trim());
+			showRename = false;
+			renamingChannel = null;
+			renameName = '';
+			onChannelCreated();
+		} catch (err) {
+			console.error(err);
+		}
+		renaming = false;
 	}
 </script>
 
@@ -96,15 +139,46 @@
 				</div>
 				{#each textChannels as channel (channel.id)}
 					{@const isSelected = selectedChannel?.id === channel.id}
-					<Button
-						variant="ghost"
-						onclick={() => onSelectChannel(channel)}
-						class="group flex w-full justify-start gap-2 rounded-md px-2 py-1.5 transition
-							{isSelected ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}"
-					>
-						<Hash />
-						<span class="truncate text-sm">{channel.name}</span>
-					</Button>
+					<ContextMenu.Root>
+						<ContextMenu.Trigger class="w-full">
+							<div class="group relative flex w-full items-center pr-1">
+								<Button
+									variant="ghost"
+									onclick={() => onSelectChannel(channel)}
+									class="flex-1 justify-start gap-2 rounded-md px-2 py-1.5 transition
+										{isSelected ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}"
+								>
+									<Hash class="h-4 w-4 shrink-0" />
+									<span class="truncate pr-6 text-sm">{channel.name}</span>
+								</Button>
+							</div>
+						</ContextMenu.Trigger>
+						{#if isOwner}
+							<ContextMenu.Content class="w-48">
+								<ContextMenu.Item
+									onclick={() => {
+										renamingChannel = channel;
+										renameName = channel.name;
+										showRename = true;
+									}}
+								>
+									<Pencil class="mr-2 h-4 w-4" />
+									<span>Rename Channel</span>
+								</ContextMenu.Item>
+								<ContextMenu.Separator />
+								<ContextMenu.Item
+									class="text-destructive focus:text-destructive"
+									onclick={() => {
+										deletingChannel = channel;
+										showDelete = true;
+									}}
+								>
+									<Trash2 class="mr-2 h-4 w-4" />
+									<span>Delete Channel</span>
+								</ContextMenu.Item>
+							</ContextMenu.Content>
+						{/if}
+					</ContextMenu.Root>
 				{/each}
 			</div>
 
@@ -128,15 +202,46 @@
 				</div>
 				{#each voiceChannels as channel (channel.id)}
 					{@const isSelected = selectedChannel?.id === channel.id}
-					<Button
-						variant="ghost"
-						onclick={() => onSelectChannel(channel)}
-						class="group flex w-full justify-start gap-2 rounded-md px-2 py-1.5 transition
-							{isSelected ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}"
-					>
-						<Volume2 />
-						<span class="truncate text-sm">{channel.name}</span>
-					</Button>
+					<ContextMenu.Root>
+						<ContextMenu.Trigger class="w-full">
+							<div class="group relative flex w-full items-center pr-1">
+								<Button
+									variant="ghost"
+									onclick={() => onSelectChannel(channel)}
+									class="flex-1 justify-start gap-2 rounded-md px-2 py-1.5 transition
+										{isSelected ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}"
+								>
+									<Volume2 class="h-4 w-4 shrink-0" />
+									<span class="truncate pr-6 text-sm">{channel.name}</span>
+								</Button>
+							</div>
+						</ContextMenu.Trigger>
+						{#if isOwner}
+							<ContextMenu.Content class="w-48">
+								<ContextMenu.Item
+									onclick={() => {
+										renamingChannel = channel;
+										renameName = channel.name;
+										showRename = true;
+									}}
+								>
+									<Pencil class="mr-2 h-4 w-4" />
+									<span>Rename Channel</span>
+								</ContextMenu.Item>
+								<ContextMenu.Separator />
+								<ContextMenu.Item
+									class="text-destructive focus:text-destructive"
+									onclick={() => {
+										deletingChannel = channel;
+										showDelete = true;
+									}}
+								>
+									<Trash2 class="mr-2 h-4 w-4" />
+									<span>Delete Channel</span>
+								</ContextMenu.Item>
+							</ContextMenu.Content>
+						{/if}
+					</ContextMenu.Root>
 				{/each}
 			</div>
 		</div>
@@ -169,6 +274,62 @@
 				</Button>
 				<Button type="submit" disabled={creating || !newName.trim()} class="min-w-24 font-semibold">
 					{creating ? 'Creating...' : 'Create'}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
+
+<!-- Delete channel dialog -->
+<Dialog.Root bind:open={showDelete}>
+	<Dialog.Content class="w-full max-w-sm rounded-xl p-6 shadow-2xl">
+		<Dialog.Header>
+			<Dialog.Title class="text-lg font-bold text-foreground">Delete Channel</Dialog.Title>
+		</Dialog.Header>
+		<p class="mb-4 text-sm text-muted-foreground">
+			Are you sure you want to delete <span class="font-semibold text-foreground"
+				>#{deletingChannel?.name}</span
+			>? This action cannot be undone.
+		</p>
+		<Dialog.Footer class="flex items-center justify-end gap-2 sm:justify-end">
+			<Button variant="ghost" onclick={() => (showDelete = false)} class="text-muted-foreground">
+				Cancel
+			</Button>
+			<Button
+				variant="destructive"
+				onclick={handleDelete}
+				disabled={deleting}
+				class="min-w-24 font-semibold"
+			>
+				{deleting ? 'Deleting...' : 'Delete'}
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
+
+<!-- Rename channel dialog -->
+<Dialog.Root bind:open={showRename}>
+	<Dialog.Content class="w-full max-w-sm rounded-xl p-6 shadow-2xl">
+		<Dialog.Header>
+			<Dialog.Title class="text-lg font-bold text-foreground">Rename Channel</Dialog.Title>
+		</Dialog.Header>
+		<form
+			onsubmit={(e) => {
+				e.preventDefault();
+				handleRename();
+			}}
+		>
+			<Input type="text" bind:value={renameName} class="mb-4" />
+			<Dialog.Footer class="flex items-center justify-end gap-2 sm:justify-end">
+				<Button variant="ghost" onclick={() => (showRename = false)} class="text-muted-foreground">
+					Cancel
+				</Button>
+				<Button
+					type="submit"
+					disabled={renaming || !renameName.trim()}
+					class="min-w-24 font-semibold"
+				>
+					{renaming ? 'Saving...' : 'Save'}
 				</Button>
 			</Dialog.Footer>
 		</form>

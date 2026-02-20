@@ -28,6 +28,10 @@ public class ChannelResource {
         public String type; // "TEXT" or "VOICE"
     }
 
+    public static class RenameChannelRequest {
+        public String name;
+    }
+
     public static class ChannelDTO {
         public String id;
         public String serverId;
@@ -145,6 +149,41 @@ public class ChannelResource {
 
         em.remove(channel);
         return Response.noContent().build();
+    }
+
+    /**
+     * Rename a channel (admin/owner only).
+     */
+    @PUT
+    @Path("{channelId}")
+    @Transactional
+    public Response renameChannel(@PathParam("serverId") UUID serverId,
+                                  @PathParam("channelId") UUID channelId,
+                                  RenameChannelRequest req,
+                                  @Context ContainerRequestContext ctx) {
+        UUID userId = (UUID) ctx.getProperty("userId");
+
+        if (req.name == null || req.name.isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"Channel name is required\"}")
+                    .build();
+        }
+
+        ServerMember member = getMember(serverId, userId);
+        if (member == null || member.getRole() == ServerMember.Role.MEMBER) {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        Channel channel = em.find(Channel.class, channelId);
+        if (channel == null || !channel.getServer().getId().equals(serverId)) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        channel.setName(req.name.trim());
+        em.merge(channel);
+        em.flush();
+
+        return Response.ok(ChannelDTO.from(channel)).build();
     }
 
     // --- Helpers ---
