@@ -271,7 +271,7 @@ public class AuthResource {
             if (result.isSuccess()) {
                 String expectedUsername = request.getUsername().orElse(null);
                 if (expectedUsername == null) {
-                    expectedUsername = credentialRepository.getUsernameForUserHandle(result.getUserHandle()).orElse(null);
+                    expectedUsername = credentialRepository.getUsernameForUserHandle(result.getCredential().getUserHandle()).orElse(null);
                 }
 
                 User user = em.createQuery("SELECT u FROM User u WHERE u.username = :u", User.class)
