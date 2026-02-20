@@ -11,7 +11,7 @@
 	<div class="flex flex-col border-t border-border bg-card px-3 py-2">
 		<div class="mb-2 flex items-center justify-between">
 			<div class="flex min-w-0 flex-col">
-				<div class="flex items-center gap-1.5 text-green-500">
+				<div class="flex items-center gap-1.5 text-primary">
 					<Radio class="h-3 w-3 animate-pulse" />
 					<span class="text-[12px] font-bold tracking-tight uppercase">Voice Connected</span>
 				</div>

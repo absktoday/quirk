@@ -4,6 +4,8 @@
 	import * as Avatar from '$lib/components/ui/avatar';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { Button } from '$lib/components/ui/button';
 	import { Plus, UserPlus, MessageSquare } from '@lucide/svelte';
@@ -161,9 +163,9 @@
 								}}
 								variant="ghost"
 								size="icon"
-								class="group h-12 w-12 rounded-2xl bg-secondary transition-all duration-200 hover:rounded-xl hover:bg-green-600"
+								class="group h-12 w-12 rounded-2xl bg-secondary transition-all duration-200 hover:rounded-xl hover:bg-primary"
 							>
-								<Plus class="h-6 w-6 text-green-500 transition group-hover:text-white" />
+								<Plus class="h-6 w-6 text-primary transition group-hover:text-primary-foreground" />
 							</Button>
 						{/snippet}
 					</Tooltip.Trigger>
@@ -221,15 +223,13 @@
 				handleCreate();
 			}}
 		>
-			<label for="server-name" class="mb-1.5 block text-sm font-medium text-muted-foreground"
-				>Server name</label
-			>
-			<input
+			<Label for="server-name" class="mb-1.5 block text-muted-foreground">Server name</Label>
+			<Input
 				id="server-name"
 				type="text"
 				bind:value={newServerName}
 				placeholder="My Awesome Server"
-				class="mb-5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+				class="mb-5"
 			/>
 			<Dialog.Footer class="flex items-center justify-end gap-2 sm:justify-end">
 				<Button
@@ -275,15 +275,13 @@
 				handleJoin();
 			}}
 		>
-			<label for="invite-code" class="mb-1.5 block text-sm font-medium text-muted-foreground"
-				>Invite code</label
-			>
-			<input
+			<Label for="invite-code" class="mb-1.5 block text-muted-foreground">Invite code</Label>
+			<Input
 				id="invite-code"
 				type="text"
 				bind:value={inviteCode}
 				placeholder="abc123xy"
-				class="mb-5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+				class="mb-5"
 			/>
 			<Dialog.Footer class="flex items-center justify-end gap-2 sm:justify-end">
 				<Button

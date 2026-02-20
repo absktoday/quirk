@@ -5,6 +5,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import { Input } from '$lib/components/ui/input';
 	import { Hash, Volume2, Plus, UserPlus } from '@lucide/svelte';
 
 	let {
@@ -59,7 +60,7 @@
 							onclick={() => {
 								navigator.clipboard.writeText(server.inviteCode);
 							}}
-							class="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+							class="text-muted-foreground"
 						>
 							<UserPlus class="h-4 w-4" />
 						</Button>
@@ -88,7 +89,7 @@
 							showCreate = true;
 							newType = 'TEXT';
 						}}
-						class="h-5 w-5 p-0 text-muted-foreground hover:text-accent-foreground"
+						class="h-5 w-5 p-0 text-muted-foreground"
 					>
 						<Plus class="h-4 w-4" />
 					</Button>
@@ -99,11 +100,9 @@
 						variant="ghost"
 						onclick={() => onSelectChannel(channel)}
 						class="group flex w-full justify-start gap-2 rounded-md px-2 py-1.5 transition
-							{isSelected
-							? 'bg-accent text-accent-foreground'
-							: 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground'}"
+							{isSelected ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}"
 					>
-						<Hash class="h-4 w-4 text-muted-foreground" />
+						<Hash />
 						<span class="truncate text-sm">{channel.name}</span>
 					</Button>
 				{/each}
@@ -122,7 +121,7 @@
 							showCreate = true;
 							newType = 'VOICE';
 						}}
-						class="h-5 w-5 p-0 text-muted-foreground hover:text-accent-foreground"
+						class="h-5 w-5 p-0 text-muted-foreground"
 					>
 						<Plus class="h-4 w-4" />
 					</Button>
@@ -133,11 +132,9 @@
 						variant="ghost"
 						onclick={() => onSelectChannel(channel)}
 						class="group flex w-full justify-start gap-2 rounded-md px-2 py-1.5 transition
-							{isSelected
-							? 'bg-accent text-accent-foreground'
-							: 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground'}"
+							{isSelected ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}"
 					>
-						<Volume2 class="h-4 w-4 text-muted-foreground" />
+						<Volume2 />
 						<span class="truncate text-sm">{channel.name}</span>
 					</Button>
 				{/each}
@@ -160,18 +157,14 @@
 				handleCreate();
 			}}
 		>
-			<input
+			<Input
 				type="text"
 				bind:value={newName}
 				placeholder={newType === 'TEXT' ? 'new-channel' : 'Voice Room'}
-				class="mb-4 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+				class="mb-4"
 			/>
 			<Dialog.Footer class="flex items-center justify-end gap-2 sm:justify-end">
-				<Button
-					variant="ghost"
-					onclick={() => (showCreate = false)}
-					class="text-muted-foreground hover:text-foreground"
-				>
+				<Button variant="ghost" onclick={() => (showCreate = false)} class="text-muted-foreground">
 					Cancel
 				</Button>
 				<Button type="submit" disabled={creating || !newName.trim()} class="min-w-24 font-semibold">

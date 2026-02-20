@@ -38,9 +38,9 @@
 		<h3 class="text-sm font-semibold text-foreground">{channel.name}</h3>
 		{#if voice.connected && isThisChannel}
 			<span
-				class="ml-3 flex items-center gap-1.5 rounded-full bg-green-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-green-500"
+				class="ml-3 flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary"
 			>
-				<div class="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500"></div>
+				<div class="h-1.5 w-1.5 animate-pulse rounded-full bg-primary"></div>
 				Connected
 			</span>
 		{/if}
@@ -52,7 +52,7 @@
 			<!-- Join prompt -->
 			<div class="flex w-full max-w-md flex-col items-center gap-8">
 				<div
-					class="flex h-32 w-32 items-center justify-center rounded-[2.5rem] bg-linear-to-br from-primary/20 to-purple-500/20 shadow-inner"
+					class="flex h-32 w-32 items-center justify-center rounded-[2.5rem] bg-linear-to-br from-primary/20 to-primary/5 shadow-inner"
 				>
 					<AudioLines class="h-16 w-16 text-primary" />
 				</div>
@@ -79,10 +79,10 @@
 
 				<Button
 					onclick={() => joinVoice(channel)}
-					size="lg"
-					class="h-14 rounded-xl px-10 text-lg font-bold transition-all active:scale-95"
+					class="px-10 py-6 text-lg font-bold transition-all active:scale-95"
 				>
-					🎙️ {voice.connected ? 'Switch to Voice' : 'Join Voice Channel'}
+					<Mic />
+					{voice.connected ? 'Switch to Voice' : 'Join Voice Channel'}
 				</Button>
 			</div>
 		{:else if voice.connecting && isThisChannel}
@@ -111,10 +111,10 @@
 							<Avatar.Root
 								class="size-28 ring-4 ring-offset-4 ring-offset-background transition-all {voice.muted
 									? 'ring-destructive/30'
-									: 'ring-green-500/50'}"
+									: 'ring-primary/50'}"
 							>
 								<Avatar.Fallback
-									class="bg-linear-to-br from-primary to-purple-500 text-3xl font-bold text-white uppercase"
+									class="bg-primary text-3xl font-bold text-primary-foreground uppercase"
 								>
 									{auth.user?.username?.charAt(0) || '?'}
 								</Avatar.Fallback>
@@ -142,10 +142,10 @@
 								<Avatar.Root
 									class="size-28 ring-4 ring-offset-4 ring-offset-background transition-all {peer.muted
 										? 'ring-destructive/30'
-										: 'ring-green-500/50'}"
+										: 'ring-primary/50'}"
 								>
 									<Avatar.Fallback
-										class="bg-linear-to-br from-emerald-500 to-teal-500 text-3xl font-bold text-white uppercase"
+										class="bg-primary text-3xl font-bold text-primary-foreground uppercase"
 									>
 										{peer.username.charAt(0)}
 									</Avatar.Fallback>

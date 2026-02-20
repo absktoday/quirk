@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { registerUser } from '$lib/auth.svelte';
 	import { goto } from '$app/navigation';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
 
 	let username = $state('');
 	let email = $state('');
@@ -35,9 +38,9 @@
 		<!-- Logo -->
 		<div class="mb-8 text-center">
 			<div
-				class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-primary to-purple-500 shadow-lg shadow-primary/30"
+				class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/30"
 			>
-				<span class="text-2xl font-bold text-white">Q</span>
+				<span class="text-2xl font-bold text-primary-foreground">Q</span>
 			</div>
 			<h1 class="text-3xl font-bold tracking-tight text-foreground">Create an account</h1>
 			<p class="mt-1 text-muted-foreground">Join Quirk and start chatting</p>
@@ -55,10 +58,8 @@
 
 			<form onsubmit={handleRegister} class="space-y-5">
 				<div>
-					<label for="username" class="mb-1.5 block text-sm font-medium text-muted-foreground"
-						>Username</label
-					>
-					<input
+					<Label for="username" class="mb-1.5 block text-muted-foreground">Username</Label>
+					<Input
 						id="username"
 						type="text"
 						bind:value={username}
@@ -66,61 +67,56 @@
 						minlength={3}
 						maxlength={32}
 						placeholder="cooluser"
-						class="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+						class="w-full"
 					/>
 				</div>
 
 				<div>
-					<label for="email" class="mb-1.5 block text-sm font-medium text-muted-foreground"
-						>Email</label
-					>
-					<input
+					<Label for="email" class="mb-1.5 block text-muted-foreground">Email</Label>
+					<Input
 						id="email"
 						type="email"
 						bind:value={email}
 						required
 						placeholder="you@example.com"
-						class="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+						class="w-full"
 					/>
 				</div>
 
 				<div>
-					<label for="password" class="mb-1.5 block text-sm font-medium text-muted-foreground"
-						>Password</label
-					>
-					<input
+					<Label for="password" class="mb-1.5 block text-muted-foreground">Password</Label>
+					<Input
 						id="password"
 						type="password"
 						bind:value={password}
 						required
 						minlength={6}
 						placeholder="••••••••"
-						class="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+						class="w-full"
 					/>
 				</div>
 
 				<div>
-					<label
-						for="confirm-password"
-						class="mb-1.5 block text-sm font-medium text-muted-foreground">Confirm Password</label
+					<Label for="confirm-password" class="mb-1.5 block text-muted-foreground"
+						>Confirm Password</Label
 					>
-					<input
+					<Input
 						id="confirm-password"
 						type="password"
 						bind:value={confirmPassword}
 						required
 						placeholder="••••••••"
-						class="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+						class="w-full"
 					/>
 				</div>
 
-				<button
+				<Button
 					type="submit"
 					disabled={submitting}
-					class="w-full cursor-pointer rounded-lg bg-linear-to-r from-primary to-purple-500 px-4 py-2.5 font-semibold text-white shadow-lg shadow-primary/30 transition hover:from-primary/80 hover:to-purple-400 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+					class="h-11 w-full text-base font-semibold shadow-lg shadow-primary/30 transition hover:shadow-xl"
 				>
 					{submitting ? 'Creating account...' : 'Create Account'}
-				</button>
+				</Button>
 			</form>
 
 			<p class="mt-6 text-center text-sm text-muted-foreground">

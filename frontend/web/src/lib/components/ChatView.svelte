@@ -263,9 +263,7 @@
 					{:else}
 						<!-- Avatar -->
 						<Avatar.Root class="size-10">
-							<Avatar.Fallback
-								class="bg-linear-to-br from-primary to-purple-500 text-sm font-semibold text-white"
-							>
+							<Avatar.Fallback class="bg-primary text-sm font-semibold text-primary-foreground">
 								{msg.author.displayName?.charAt(0).toUpperCase() ||
 									msg.author.username.charAt(0).toUpperCase()}
 							</Avatar.Fallback>

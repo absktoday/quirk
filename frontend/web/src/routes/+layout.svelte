@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '@fontsource/space-grotesk';
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.svg';
 	import { onMount } from 'svelte';
@@ -59,9 +60,9 @@
 	<div class="flex h-screen items-center justify-center bg-background text-foreground">
 		<div class="flex flex-col items-center gap-4">
 			<div
-				class="h-10 w-10 animate-spin rounded-full border-3 border-quirk-accent border-t-transparent"
+				class="h-10 w-10 animate-spin rounded-full border-3 border-primary border-t-transparent"
 			></div>
-			<p class="text-sm text-quirk-text-secondary">Loading Quirk...</p>
+			<p class="text-sm text-muted-foreground">Loading Quirk...</p>
 		</div>
 	</div>
 {:else}

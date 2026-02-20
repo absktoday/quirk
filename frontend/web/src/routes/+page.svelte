@@ -125,23 +125,21 @@
 			{/if}
 		{:else if loadingServers}
 			<div class="flex flex-1 items-center justify-center">
-				<Loader2 class="h-8 w-8 animate-spin text-quirk-accent" />
+				<Loader2 class="h-8 w-8 animate-spin text-primary" />
 			</div>
 		{:else if servers.length === 0}
 			<div class="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-				<div
-					class="flex h-20 w-20 items-center justify-center rounded-2xl bg-linear-to-br from-quirk-accent/20 to-purple-500/20"
-				>
+				<div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/20">
 					<span class="text-4xl">🚀</span>
 				</div>
-				<h2 class="text-2xl font-bold text-quirk-text-primary">Welcome to Quirk!</h2>
-				<p class="max-w-md text-quirk-text-secondary">
+				<h2 class="text-2xl font-bold text-foreground">Welcome to Quirk!</h2>
+				<p class="max-w-md text-muted-foreground">
 					Create your first server or join one with an invite code using the buttons on the left
 					sidebar.
 				</p>
 			</div>
 		{:else}
-			<div class="flex flex-1 items-center justify-center text-quirk-text-secondary">
+			<div class="flex flex-1 items-center justify-center text-muted-foreground">
 				Select a channel to start chatting
 			</div>
 		{/if}
