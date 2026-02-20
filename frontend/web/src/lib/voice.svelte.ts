@@ -223,7 +223,12 @@ export async function startScreenShare() {
 
 	try {
 		localScreenStream = await navigator.mediaDevices.getDisplayMedia({
-			video: { cursor: 'always' } as any,
+			video: {
+				width: { ideal: 1920 },
+				height: { ideal: 1080 },
+				frameRate: { ideal: 60 },
+				cursor: 'always'
+			} as any,
 			audio: false
 		});
 	} catch (err: any) {
@@ -238,6 +243,9 @@ export async function startScreenShare() {
 		return;
 	}
 
+	// Hint the encoder to prioritize sharpness for screen content
+	videoTrack.contentHint = 'detail';
+
 	// Listen for the browser's native "stop sharing" button
 	videoTrack.onended = () => {
 		stopScreenShare();
@@ -245,7 +253,21 @@ export async function startScreenShare() {
 
 	// Add the video track to all existing peer connections and renegotiate
 	for (const [peerId, pc] of peerConnections) {
-		pc.addTrack(videoTrack, localScreenStream);
+		const sender = pc.addTrack(videoTrack, localScreenStream);
+
+		// Configure high bitrate for 1080p60 quality
+		try {
+			const params = sender.getParameters();
+			if (!params.encodings || params.encodings.length === 0) {
+				params.encodings = [{}];
+			}
+			params.encodings[0].maxBitrate = 8_000_000; // 8 Mbps
+			params.encodings[0].maxFramerate = 60;
+			await sender.setParameters(params);
+		} catch (e) {
+			console.warn('Failed to set encoding params for peer', peerId, e);
+		}
+
 		// Renegotiate
 		try {
 			const offer = await pc.createOffer();
