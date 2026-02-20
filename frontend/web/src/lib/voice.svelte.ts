@@ -1,6 +1,7 @@
 import type { Channel, VoiceSignal } from './types';
 import * as api from './api';
 import { getAuth } from './auth.svelte';
+import { playVoiceSound } from './audio';
 
 export interface VoiceState {
 	currentChannel: Channel | null;
@@ -95,6 +96,7 @@ export async function joinVoice(channel: Channel) {
 			connected = true;
 			connecting = false;
 			error = '';
+			playVoiceSound('join');
 		};
 
 		socket.onmessage = (event) => {
@@ -125,6 +127,8 @@ export async function joinVoice(channel: Channel) {
 }
 
 export function leaveVoice() {
+	const wasConnected = connected;
+
 	for (const [, pc] of peerConnections) {
 		pc.close();
 	}
@@ -142,6 +146,10 @@ export function leaveVoice() {
 	if (ws) {
 		ws.close();
 		ws = null;
+	}
+
+	if (wasConnected) {
+		playVoiceSound('leave');
 	}
 
 	currentChannel = null;
@@ -186,10 +194,14 @@ async function handleSignal(signal: VoiceSignal) {
 			if (signal.peerId && signal.username) {
 				peers.set(signal.peerId, { username: signal.username, muted: false });
 				peers = new Map(peers);
+				playVoiceSound('join');
 			}
 			break;
 		case 'peer-leave':
 			if (signal.peerId) {
+				if (peers.has(signal.peerId)) {
+					playVoiceSound('leave');
+				}
 				peers.delete(signal.peerId);
 				peers = new Map(peers);
 				const pc = peerConnections.get(signal.peerId);
