@@ -78,15 +78,8 @@
 		<Tooltip.Root>
 			<Tooltip.Trigger>
 				{#snippet child({ props })}
-					<Button
-						{...props}
-						variant="ghost"
-						size="icon"
-						class="group h-12 w-12 rounded-2xl bg-secondary transition-all duration-200 hover:rounded-xl hover:bg-primary"
-					>
-						<MessageSquare
-							class="h-6 w-6 text-muted-foreground transition group-hover:text-primary-foreground"
-						/>
+					<Button {...props} variant="secondary" size="icon" class="group h-12 w-12">
+						<MessageSquare />
 					</Button>
 				{/snippet}
 			</Tooltip.Trigger>
@@ -118,12 +111,10 @@
 									<Button
 										{...props}
 										onclick={() => onSelectServer(server.id)}
-										variant="ghost"
+										variant={isSelected ? 'default' : 'secondary'}
 										size="icon"
 										class="h-12 w-12 p-0 transition-all duration-200 
-											{isSelected
-											? 'rounded-xl bg-primary'
-											: 'rounded-2xl bg-secondary hover:rounded-xl hover:bg-primary'}"
+											{isSelected ? ' bg-primary' : ' '}"
 									>
 										<Avatar.Root class="size-full">
 											{#if server.iconUrl}
@@ -133,11 +124,7 @@
 													class="h-full w-full object-cover"
 												/>
 											{/if}
-											<Avatar.Fallback
-												class="bg-transparent text-sm font-semibold {isSelected
-													? 'text-primary-foreground'
-													: 'text-muted-foreground group-hover:text-primary-foreground'}"
-											>
+											<Avatar.Fallback class="bg-transparent text-sm font-semibold">
 												{getInitials(server.name)}
 											</Avatar.Fallback>
 										</Avatar.Root>
@@ -161,11 +148,11 @@
 									showCreateModal = true;
 									error = '';
 								}}
-								variant="ghost"
+								variant="secondary"
 								size="icon"
-								class="group h-12 w-12 rounded-2xl bg-secondary transition-all duration-200 hover:rounded-xl hover:bg-primary"
+								class="group h-12 w-12"
 							>
-								<Plus class="h-6 w-6 text-primary transition group-hover:text-primary-foreground" />
+								<Plus />
 							</Button>
 						{/snippet}
 					</Tooltip.Trigger>
@@ -182,13 +169,11 @@
 									showJoinModal = true;
 									error = '';
 								}}
-								variant="ghost"
+								variant="secondary"
 								size="icon"
-								class="group h-12 w-12 rounded-2xl bg-secondary transition-all duration-200 hover:rounded-xl hover:bg-primary"
+								class="group h-12 w-12"
 							>
-								<UserPlus
-									class="h-5 w-5 text-primary transition group-hover:text-primary-foreground"
-								/>
+								<UserPlus />
 							</Button>
 						{/snippet}
 					</Tooltip.Trigger>
