@@ -61,7 +61,7 @@ export async function loginUser(email: string) {
 	const authOptions = options.publicKey ? options.publicKey : options;
 
 	// 2. Pass options to authenticator
-	const authResp = await startAuthentication(authOptions);
+	const authResp = await startAuthentication({ optionsJSON: authOptions });
 
 	// 3. Send response back to server
 	const res = await api.loginFinish(email, JSON.stringify(authResp));
@@ -90,8 +90,11 @@ export async function initConditionalPasskeyLogin() {
 		const authOptions = options.publicKey ? options.publicKey : options;
 
 		console.log('initConditionalPasskeyLogin: Starting conditional UI...');
-		// Pass true as the second argument to use browser autofill (Conditional UI)
-		const authResp = await startAuthentication(authOptions, true);
+		// Pass true for useBrowserAutofill to use browser autofill (Conditional UI)
+		const authResp = await startAuthentication({
+			optionsJSON: authOptions,
+			useBrowserAutofill: true
+		});
 
 		console.log(
 			'initConditionalPasskeyLogin: Got response from authenticator. Resolving to server...'
@@ -124,7 +127,7 @@ export async function registerUser(username: string, email: string) {
 	const regOptions = options.publicKey ? options.publicKey : options;
 
 	// 2. Pass options to authenticator
-	const regResp = await startRegistration(regOptions);
+	const regResp = await startRegistration({ optionsJSON: regOptions });
 
 	// 3. Send response back to server
 	const res = await api.registerFinish(username, JSON.stringify(regResp));

@@ -29,3 +29,7 @@ List all available documentation sources. This is the first tool you should call
 ### 6. fetch_docs
 
 Fetch and parse documentation from a given URL or local file. Use this tool after list_doc_sources to: 1. First fetch the llms.txt file from a documentation source 2. Analyze the URLs listed in the llms.txt file 3. Then fetch specific documentation pages relevant to the user's question Args: url: The URL to fetch documentation from. Returns: The fetched documentation content converted to markdown, or an error message if the request fails or the URL is not from an allowed domain.
+
+## General Instructions
+
+- Use pnpm for all package management operations in frontend/web.
