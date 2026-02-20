@@ -221,20 +221,27 @@ public class AuthResource {
     @POST
     @Path("webauthn/login/options")
     public Response loginOptions(LoginRequest req) {
-        if (req.email == null) {
-            return Response.status(400).entity("{\"error\":\"email required\"}").build();
-        }
-
         try {
-            User user = em.createQuery("SELECT u FROM User u WHERE u.email = :e", User.class)
-                    .setParameter("e", req.email)
-                    .getSingleResult();
+            AssertionRequest request;
+            String cacheKey;
+            
+            if (req.email == null || req.email.isBlank()) {
+                // Conditional UI / Discoverable Credentials - no username known yet
+                request = relyingParty.startAssertion(StartAssertionOptions.builder().build());
+                // Use the challenge as the cache key since we don't know the user identifier yet
+                cacheKey = request.getPublicKeyCredentialRequestOptions().getChallenge().getBase64Url();
+            } else {
+                User user = em.createQuery("SELECT u FROM User u WHERE u.email = :e", User.class)
+                        .setParameter("e", req.email)
+                        .getSingleResult();
 
-            AssertionRequest request = relyingParty.startAssertion(StartAssertionOptions.builder()
-                    .username(user.getUsername())
-                    .build());
+                request = relyingParty.startAssertion(StartAssertionOptions.builder()
+                        .username(user.getUsername())
+                        .build());
+                cacheKey = req.email;
+            }
 
-            loginRequestCache.put(req.email, request.toJson());
+            loginRequestCache.put(cacheKey, request.toJson());
             return Response.ok(request.toCredentialsGetJson()).build();
 
         } catch (NoResultException e) {

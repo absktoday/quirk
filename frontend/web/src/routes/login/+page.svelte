@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { loginUser } from '$lib/auth.svelte';
+	import { loginUser, initConditionalPasskeyLogin } from '$lib/auth.svelte';
 	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -8,6 +9,16 @@
 	let email = $state('');
 	let error = $state('');
 	let submitting = $state(false);
+
+	onMount(() => {
+		initConditionalPasskeyLogin().then(() => {
+			// If it resolves successfully, user is logged in
+			goto('/');
+		}).catch(err => {
+			// Errors are already handled or ignored in initConditionalPasskeyLogin
+			// We only care if it succeeds
+		});
+	});
 
 	async function handleLogin(e: SubmitEvent) {
 		e.preventDefault();
@@ -55,6 +66,7 @@
 						type="email"
 						bind:value={email}
 						required
+						autocomplete="username webauthn"
 						placeholder="you@example.com"
 						class="w-full"
 					/>

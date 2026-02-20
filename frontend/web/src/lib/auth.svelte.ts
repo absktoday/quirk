@@ -46,7 +46,11 @@ export async function initAuth() {
 	}
 }
 
-import { startRegistration, startAuthentication } from '@simplewebauthn/browser';
+import {
+	startRegistration,
+	startAuthentication,
+	browserSupportsWebAuthnAutofill
+} from '@simplewebauthn/browser';
 
 export async function loginUser(email: string) {
 	// 1. Get options from server
@@ -65,6 +69,50 @@ export async function loginUser(email: string) {
 	localStorage.setItem('quirk_token', res.token);
 	token = res.token;
 	user = res.user;
+}
+
+export async function initConditionalPasskeyLogin() {
+	console.log('initConditionalPasskeyLogin: starting...');
+	if (typeof window === 'undefined') return;
+
+	const isAvailable = await browserSupportsWebAuthnAutofill();
+	if (!isAvailable) {
+		console.log('initConditionalPasskeyLogin: Browser does not support WebAuthn autofill');
+		return;
+	}
+
+	try {
+		console.log('initConditionalPasskeyLogin: Fetching generic login options...');
+		let options = await api.loginOptions('');
+		if (typeof options === 'string') {
+			options = JSON.parse(options);
+		}
+		const authOptions = options.publicKey ? options.publicKey : options;
+
+		console.log('initConditionalPasskeyLogin: Starting conditional UI...');
+		// Pass true as the second argument to use browser autofill (Conditional UI)
+		const authResp = await startAuthentication(authOptions, true);
+
+		console.log(
+			'initConditionalPasskeyLogin: Got response from authenticator. Resolving to server...'
+		);
+		// Using the challenge as the identifier since we didn't send an email
+		const identifier = authOptions.challenge;
+		const res = await api.loginFinish(identifier, JSON.stringify(authResp));
+
+		localStorage.setItem('quirk_token', res.token);
+		token = res.token;
+		user = res.user;
+		console.log('initConditionalPasskeyLogin: Successfully logged in via Conditional UI!');
+	} catch (err: any) {
+		// If user cancels or aborts (or if conditional UI is silently cancelled by the browser), ignore the error
+		if (err.name === 'AbortError' || err.name === 'NotAllowedError') {
+			console.log('initConditionalPasskeyLogin: Conditional UI aborted/dismissed.');
+		} else {
+			console.error('initConditionalPasskeyLogin: Failed', err);
+			throw err;
+		}
+	}
 }
 
 export async function registerUser(username: string, email: string) {
