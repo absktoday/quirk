@@ -3,6 +3,7 @@
 	import * as api from '$lib/api';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import * as Tooltip from '$lib/components/ui/tooltip';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { Button } from '$lib/components/ui/button';
 	import { Plus, UserPlus, MessageSquare } from '@lucide/svelte';
@@ -197,113 +198,109 @@
 </div>
 
 <!-- Create Server Modal -->
-{#if showCreateModal}
-	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-		role="dialog"
-	>
-		<div class="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
-			<h2 class="mb-1 text-xl font-bold text-foreground">Create a server</h2>
-			<p class="mb-5 text-sm text-muted-foreground">Give your server a name to get started.</p>
+<Dialog.Root bind:open={showCreateModal}>
+	<Dialog.Content class="w-full max-w-md rounded-xl p-6 shadow-2xl">
+		<Dialog.Header>
+			<Dialog.Title class="mb-1 text-xl font-bold text-foreground">Create a server</Dialog.Title>
+			<Dialog.Description class="mb-5 text-sm text-muted-foreground">
+				Give your server a name to get started.
+			</Dialog.Description>
+		</Dialog.Header>
 
-			{#if error}
-				<div
-					class="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-				>
-					{error}
-				</div>
-			{/if}
-
-			<form
-				onsubmit={(e) => {
-					e.preventDefault();
-					handleCreate();
-				}}
+		{#if error}
+			<div
+				class="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
 			>
-				<label for="server-name" class="mb-1.5 block text-sm font-medium text-muted-foreground"
-					>Server name</label
+				{error}
+			</div>
+		{/if}
+
+		<form
+			onsubmit={(e) => {
+				e.preventDefault();
+				handleCreate();
+			}}
+		>
+			<label for="server-name" class="mb-1.5 block text-sm font-medium text-muted-foreground"
+				>Server name</label
+			>
+			<input
+				id="server-name"
+				type="text"
+				bind:value={newServerName}
+				placeholder="My Awesome Server"
+				class="mb-5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+			/>
+			<Dialog.Footer class="flex items-center justify-end gap-2 sm:justify-end">
+				<Button
+					variant="ghost"
+					onclick={() => (showCreateModal = false)}
+					class="text-muted-foreground hover:text-foreground"
 				>
-				<input
-					id="server-name"
-					type="text"
-					bind:value={newServerName}
-					placeholder="My Awesome Server"
-					class="mb-5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
-				/>
-				<div class="flex items-center justify-end gap-2">
-					<Button
-						variant="ghost"
-						onclick={() => (showCreateModal = false)}
-						class="text-muted-foreground hover:text-foreground"
-					>
-						Cancel
-					</Button>
-					<Button
-						type="submit"
-						disabled={creating || !newServerName.trim()}
-						class="min-w-24 font-semibold"
-					>
-						{creating ? 'Creating...' : 'Create'}
-					</Button>
-				</div>
-			</form>
-		</div>
-	</div>
-{/if}
+					Cancel
+				</Button>
+				<Button
+					type="submit"
+					disabled={creating || !newServerName.trim()}
+					class="min-w-24 font-semibold"
+				>
+					{creating ? 'Creating...' : 'Create'}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
 
 <!-- Join Server Modal -->
-{#if showJoinModal}
-	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-		role="dialog"
-	>
-		<div class="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
-			<h2 class="mb-1 text-xl font-bold text-foreground">Join a server</h2>
-			<p class="mb-5 text-sm text-muted-foreground">
+<Dialog.Root bind:open={showJoinModal}>
+	<Dialog.Content class="w-full max-w-md rounded-xl p-6 shadow-2xl">
+		<Dialog.Header>
+			<Dialog.Title class="mb-1 text-xl font-bold text-foreground">Join a server</Dialog.Title>
+			<Dialog.Description class="mb-5 text-sm text-muted-foreground">
 				Enter an invite code to join an existing server.
-			</p>
+			</Dialog.Description>
+		</Dialog.Header>
 
-			{#if error}
-				<div
-					class="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-				>
-					{error}
-				</div>
-			{/if}
-
-			<form
-				onsubmit={(e) => {
-					e.preventDefault();
-					handleJoin();
-				}}
+		{#if error}
+			<div
+				class="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
 			>
-				<label for="invite-code" class="mb-1.5 block text-sm font-medium text-muted-foreground"
-					>Invite code</label
+				{error}
+			</div>
+		{/if}
+
+		<form
+			onsubmit={(e) => {
+				e.preventDefault();
+				handleJoin();
+			}}
+		>
+			<label for="invite-code" class="mb-1.5 block text-sm font-medium text-muted-foreground"
+				>Invite code</label
+			>
+			<input
+				id="invite-code"
+				type="text"
+				bind:value={inviteCode}
+				placeholder="abc123xy"
+				class="mb-5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+			/>
+			<Dialog.Footer class="flex items-center justify-end gap-2 sm:justify-end">
+				<Button
+					variant="ghost"
+					onclick={() => (showJoinModal = false)}
+					class="text-muted-foreground hover:text-foreground"
 				>
-				<input
-					id="invite-code"
-					type="text"
-					bind:value={inviteCode}
-					placeholder="abc123xy"
-					class="mb-5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
-				/>
-				<div class="flex items-center justify-end gap-2">
-					<Button
-						variant="ghost"
-						onclick={() => (showJoinModal = false)}
-						class="text-muted-foreground hover:text-foreground"
-					>
-						Cancel
-					</Button>
-					<Button
-						type="submit"
-						disabled={joining || !inviteCode.trim()}
-						class="min-w-24 font-semibold"
-					>
-						{joining ? 'Joining...' : 'Join'}
-					</Button>
-				</div>
-			</form>
-		</div>
-	</div>
-{/if}
+					Cancel
+				</Button>
+				<Button
+					type="submit"
+					disabled={joining || !inviteCode.trim()}
+					class="min-w-24 font-semibold"
+				>
+					{joining ? 'Joining...' : 'Join'}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

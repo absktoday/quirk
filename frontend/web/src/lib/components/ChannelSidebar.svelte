@@ -4,6 +4,7 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { Button } from '$lib/components/ui/button';
 	import * as Tooltip from '$lib/components/ui/tooltip';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import { Hash, Volume2, Plus, UserPlus } from '@lucide/svelte';
 
 	let {
@@ -145,45 +146,38 @@
 	</ScrollArea>
 </div>
 
-<!-- Create channel inline popover -->
-{#if showCreate}
-	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-		role="dialog"
-	>
-		<div class="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-2xl">
-			<h3 class="mb-4 text-lg font-bold text-foreground">
+<!-- Create channel dialog -->
+<Dialog.Root bind:open={showCreate}>
+	<Dialog.Content class="w-full max-w-sm rounded-xl p-6 shadow-2xl">
+		<Dialog.Header>
+			<Dialog.Title class="text-lg font-bold text-foreground">
 				Create {newType === 'TEXT' ? 'text' : 'voice'} channel
-			</h3>
-			<form
-				onsubmit={(e) => {
-					e.preventDefault();
-					handleCreate();
-				}}
-			>
-				<input
-					type="text"
-					bind:value={newName}
-					placeholder={newType === 'TEXT' ? 'new-channel' : 'Voice Room'}
-					class="mb-4 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
-				/>
-				<div class="flex items-center justify-end gap-2">
-					<Button
-						variant="ghost"
-						onclick={() => (showCreate = false)}
-						class="text-muted-foreground hover:text-foreground"
-					>
-						Cancel
-					</Button>
-					<Button
-						type="submit"
-						disabled={creating || !newName.trim()}
-						class="min-w-24 font-semibold"
-					>
-						{creating ? 'Creating...' : 'Create'}
-					</Button>
-				</div>
-			</form>
-		</div>
-	</div>
-{/if}
+			</Dialog.Title>
+		</Dialog.Header>
+		<form
+			onsubmit={(e) => {
+				e.preventDefault();
+				handleCreate();
+			}}
+		>
+			<input
+				type="text"
+				bind:value={newName}
+				placeholder={newType === 'TEXT' ? 'new-channel' : 'Voice Room'}
+				class="mb-4 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-foreground transition placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring focus:outline-none"
+			/>
+			<Dialog.Footer class="flex items-center justify-end gap-2 sm:justify-end">
+				<Button
+					variant="ghost"
+					onclick={() => (showCreate = false)}
+					class="text-muted-foreground hover:text-foreground"
+				>
+					Cancel
+				</Button>
+				<Button type="submit" disabled={creating || !newName.trim()} class="min-w-24 font-semibold">
+					{creating ? 'Creating...' : 'Create'}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
