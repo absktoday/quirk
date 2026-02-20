@@ -88,4 +88,5 @@ export interface VoiceSignal {
 	sdpMid?: string | null;
 	sdpMLineIndex?: number | null;
 	muted?: boolean;
+	hasAudio?: boolean;
 }

@@ -3,6 +3,27 @@ import * as api from './api';
 import { getAuth } from './auth.svelte';
 import { playVoiceSound } from './audio';
 
+// --- Quality Presets ---
+
+export interface StreamQuality {
+	label: string;
+	width: number;
+	height: number;
+	frameRate: number;
+	bitrate: number;
+}
+
+export const STREAM_QUALITY_PRESETS: StreamQuality[] = [
+	{ label: '720p 30fps', width: 1280, height: 720, frameRate: 30, bitrate: 3_000_000 },
+	{ label: '720p 60fps', width: 1280, height: 720, frameRate: 60, bitrate: 4_500_000 },
+	{ label: '1080p 30fps', width: 1920, height: 1080, frameRate: 30, bitrate: 6_000_000 },
+	{ label: '1080p 60fps', width: 1920, height: 1080, frameRate: 60, bitrate: 8_000_000 },
+	{ label: '1440p 30fps', width: 2560, height: 1440, frameRate: 30, bitrate: 10_000_000 },
+	{ label: '1440p 60fps', width: 2560, height: 1440, frameRate: 60, bitrate: 14_000_000 }
+];
+
+// --- State ---
+
 export interface VoiceState {
 	currentChannel: Channel | null;
 	connected: boolean;
@@ -12,9 +33,12 @@ export interface VoiceState {
 	error: string;
 	peers: Map<string, { username: string; muted: boolean }>;
 	streaming: boolean;
+	streamQuality: StreamQuality;
 	screenPeerId: string | null;
 	screenUsername: string | null;
 	screenStream: MediaStream | null;
+	watchingStream: boolean;
+	streamHasAudio: boolean;
 }
 
 let currentChannel = $state<Channel | null>(null);
@@ -27,9 +51,12 @@ let peers = $state<Map<string, { username: string; muted: boolean }>>(new Map())
 
 // Screen sharing state
 let streaming = $state(false);
+let streamQuality = $state<StreamQuality>(STREAM_QUALITY_PRESETS[3]); // default 1080p60
 let screenPeerId = $state<string | null>(null);
 let screenUsername = $state<string | null>(null);
 let screenStream = $state<MediaStream | null>(null);
+let watchingStream = $state(false);
+let streamHasAudio = $state(false);
 
 let ws: WebSocket | null = null;
 let localStream: MediaStream | null = null;
@@ -73,6 +100,9 @@ export function getVoiceState() {
 		get streaming() {
 			return streaming;
 		},
+		get streamQuality() {
+			return streamQuality;
+		},
 		get screenPeerId() {
 			return screenPeerId;
 		},
@@ -81,6 +111,12 @@ export function getVoiceState() {
 		},
 		get screenStream() {
 			return screenStream;
+		},
+		get watchingStream() {
+			return watchingStream;
+		},
+		get streamHasAudio() {
+			return streamHasAudio;
 		}
 	};
 }
@@ -194,6 +230,8 @@ export function leaveVoice() {
 	screenPeerId = null;
 	screenUsername = null;
 	screenStream = null;
+	watchingStream = false;
+	streamHasAudio = false;
 }
 
 export function toggleMute() {
@@ -218,18 +256,24 @@ export function toggleDeafen() {
 
 // --- Screen Sharing ---
 
-export async function startScreenShare() {
+export function setStreamQuality(quality: StreamQuality) {
+	streamQuality = quality;
+}
+
+export async function startScreenShare(includeAudio: boolean = true) {
 	if (streaming || !connected) return;
+
+	const q = streamQuality;
 
 	try {
 		localScreenStream = await navigator.mediaDevices.getDisplayMedia({
 			video: {
-				width: { ideal: 1920 },
-				height: { ideal: 1080 },
-				frameRate: { ideal: 60 },
+				width: { ideal: q.width },
+				height: { ideal: q.height },
+				frameRate: { ideal: q.frameRate },
 				cursor: 'always'
 			} as any,
-			audio: false
+			audio: includeAudio
 		});
 	} catch (err: any) {
 		// User cancelled the picker
@@ -251,21 +295,27 @@ export async function startScreenShare() {
 		stopScreenShare();
 	};
 
-	// Add the video track to all existing peer connections and renegotiate
+	// Add all screen tracks (video + possibly audio) to peer connections
 	for (const [peerId, pc] of peerConnections) {
-		const sender = pc.addTrack(videoTrack, localScreenStream);
+		// Add video track
+		const videoSender = pc.addTrack(videoTrack, localScreenStream);
 
-		// Configure high bitrate for 1080p60 quality
+		// Configure bitrate based on chosen quality
 		try {
-			const params = sender.getParameters();
+			const params = videoSender.getParameters();
 			if (!params.encodings || params.encodings.length === 0) {
 				params.encodings = [{}];
 			}
-			params.encodings[0].maxBitrate = 8_000_000; // 8 Mbps
-			params.encodings[0].maxFramerate = 60;
-			await sender.setParameters(params);
+			params.encodings[0].maxBitrate = q.bitrate;
+			params.encodings[0].maxFramerate = q.frameRate;
+			await videoSender.setParameters(params);
 		} catch (e) {
 			console.warn('Failed to set encoding params for peer', peerId, e);
+		}
+
+		// Add audio tracks from screen capture (system audio)
+		for (const audioTrack of localScreenStream.getAudioTracks()) {
+			pc.addTrack(audioTrack, localScreenStream);
 		}
 
 		// Renegotiate
@@ -278,14 +328,18 @@ export async function startScreenShare() {
 		}
 	}
 
+	const hasAudio = localScreenStream.getAudioTracks().length > 0;
+
 	streaming = true;
+	streamHasAudio = hasAudio;
 	const auth = getAuth();
 	screenPeerId = auth.user?.id ?? null;
 	screenUsername = auth.user?.displayName || auth.user?.username || 'You';
 	screenStream = localScreenStream;
+	watchingStream = true; // Streamer is always watching their own stream
 
 	// Notify peers via signaling
-	ws?.send(JSON.stringify({ type: 'screen-start' }));
+	ws?.send(JSON.stringify({ type: 'screen-start', hasAudio }));
 }
 
 export function stopScreenShare() {
@@ -293,25 +347,23 @@ export function stopScreenShare() {
 
 	// Remove screen tracks from all peer connections
 	if (localScreenStream) {
-		const videoTrack = localScreenStream.getVideoTracks()[0];
-		if (videoTrack) {
-			for (const [peerId, pc] of peerConnections) {
-				const sender = pc.getSenders().find((s) => s.track === videoTrack);
+		const allTracks = localScreenStream.getTracks();
+		for (const [peerId, pc] of peerConnections) {
+			for (const track of allTracks) {
+				const sender = pc.getSenders().find((s) => s.track === track);
 				if (sender) {
 					pc.removeTrack(sender);
-					// Renegotiate
-					pc.createOffer()
-						.then((offer) => pc.setLocalDescription(offer))
-						.then(() => {
-							ws?.send(
-								JSON.stringify({ type: 'offer', to: peerId, sdp: pc.localDescription?.sdp })
-							);
-						})
-						.catch((e) => console.warn('Failed to renegotiate after screen stop:', e));
 				}
 			}
+			// Renegotiate
+			pc.createOffer()
+				.then((offer) => pc.setLocalDescription(offer))
+				.then(() => {
+					ws?.send(JSON.stringify({ type: 'offer', to: peerId, sdp: pc.localDescription?.sdp }));
+				})
+				.catch((e) => console.warn('Failed to renegotiate after screen stop:', e));
 		}
-		for (const track of localScreenStream.getTracks()) track.stop();
+		for (const track of allTracks) track.stop();
 		localScreenStream = null;
 	}
 
@@ -319,9 +371,19 @@ export function stopScreenShare() {
 	screenPeerId = null;
 	screenUsername = null;
 	screenStream = null;
+	watchingStream = false;
+	streamHasAudio = false;
 
 	// Notify peers
 	ws?.send(JSON.stringify({ type: 'screen-stop' }));
+}
+
+export function toggleWatchStream() {
+	watchingStream = !watchingStream;
+}
+
+export function setWatchStream(value: boolean) {
+	watchingStream = value;
 }
 
 async function handleSignal(signal: VoiceSignal) {
@@ -359,6 +421,8 @@ async function handleSignal(signal: VoiceSignal) {
 					screenPeerId = null;
 					screenUsername = null;
 					screenStream = null;
+					watchingStream = false;
+					streamHasAudio = false;
 				}
 			}
 			break;
@@ -414,6 +478,9 @@ async function handleSignal(signal: VoiceSignal) {
 			if (signal.peerId && signal.username) {
 				screenPeerId = signal.peerId;
 				screenUsername = signal.username;
+				streamHasAudio = signal.hasAudio ?? false;
+				// Don't auto-watch — user opts in like Discord
+				watchingStream = false;
 				// The actual video track will arrive via the ontrack handler
 				// after the streamer renegotiates
 			}
@@ -423,6 +490,8 @@ async function handleSignal(signal: VoiceSignal) {
 				screenPeerId = null;
 				screenUsername = null;
 				screenStream = null;
+				watchingStream = false;
+				streamHasAudio = false;
 				// Remove video element if it exists
 				const videoEl = document.getElementById(`screen-${signal.peerId}`);
 				if (videoEl) videoEl.remove();
@@ -459,9 +528,9 @@ async function createPeerConnection(
 		}
 	}
 
-	// If we are currently screen sharing, add the video track too
+	// If we are currently screen sharing, add all screen tracks too
 	if (localScreenStream) {
-		for (const track of localScreenStream.getVideoTracks()) {
+		for (const track of localScreenStream.getTracks()) {
 			pc.addTrack(track, localScreenStream);
 		}
 	}
@@ -483,21 +552,29 @@ async function createPeerConnection(
 	pc.ontrack = (event) => {
 		const track = event.track;
 		if (track.kind === 'video') {
-			// This is a screen share stream from a peer
+			// This is a screen share video stream from a peer
 			const stream = event.streams[0] || new MediaStream([track]);
 			screenStream = stream;
 			// screenPeerId / screenUsername should already be set via screen-start signal
-		} else {
-			// Audio track
-			const audio = new Audio();
-			audio.srcObject = event.streams[0];
-			audio.autoplay = true;
-			audio.id = `audio-${peerId}`;
-			audio.muted = deafened;
-			const existingEl = document.getElementById(`audio-${peerId}`);
-			if (existingEl) existingEl.remove();
-			document.body.appendChild(audio);
-			audio.play().catch((e) => console.warn('Audio play blocked:', e));
+		} else if (track.kind === 'audio') {
+			// Check if this audio belongs to a screen share stream (has video tracks too)
+			const stream = event.streams[0];
+			if (stream && stream.getVideoTracks().length > 0) {
+				// This is screen share audio — it'll play through the video element
+				// Just update the screenStream to include it
+				screenStream = stream;
+			} else {
+				// Regular voice audio
+				const audio = new Audio();
+				audio.srcObject = event.streams[0];
+				audio.autoplay = true;
+				audio.id = `audio-${peerId}`;
+				audio.muted = deafened;
+				const existingEl = document.getElementById(`audio-${peerId}`);
+				if (existingEl) existingEl.remove();
+				document.body.appendChild(audio);
+				audio.play().catch((e) => console.warn('Audio play blocked:', e));
+			}
 		}
 	};
 
