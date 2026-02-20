@@ -73,12 +73,12 @@ export async function loginUser(email: string) {
 
 export async function initConditionalPasskeyLogin() {
 	console.log('initConditionalPasskeyLogin: starting...');
-	if (typeof window === 'undefined') return;
+	if (typeof window === 'undefined') return false;
 
 	const isAvailable = await browserSupportsWebAuthnAutofill();
 	if (!isAvailable) {
 		console.log('initConditionalPasskeyLogin: Browser does not support WebAuthn autofill');
-		return;
+		return false;
 	}
 
 	try {
@@ -107,10 +107,12 @@ export async function initConditionalPasskeyLogin() {
 		token = res.token;
 		user = res.user;
 		console.log('initConditionalPasskeyLogin: Successfully logged in via Conditional UI!');
+		return true;
 	} catch (err: any) {
 		// If user cancels or aborts (or if conditional UI is silently cancelled by the browser), ignore the error
 		if (err.name === 'AbortError' || err.name === 'NotAllowedError') {
 			console.log('initConditionalPasskeyLogin: Conditional UI aborted/dismissed.');
+			return false;
 		} else {
 			console.error('initConditionalPasskeyLogin: Failed', err);
 			throw err;

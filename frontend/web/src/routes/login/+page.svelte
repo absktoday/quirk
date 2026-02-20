@@ -11,13 +11,17 @@
 	let submitting = $state(false);
 
 	onMount(() => {
-		initConditionalPasskeyLogin().then(() => {
-			// If it resolves successfully, user is logged in
-			goto('/');
-		}).catch(err => {
-			// Errors are already handled or ignored in initConditionalPasskeyLogin
-			// We only care if it succeeds
-		});
+		initConditionalPasskeyLogin()
+			.then((success) => {
+				if (success) {
+					// If it resolves successfully, user is logged in
+					goto('/');
+				}
+			})
+			.catch((err) => {
+				// Errors are already handled or ignored in initConditionalPasskeyLogin
+				// We only care if it succeeds
+			});
 	});
 
 	async function handleLogin(e: SubmitEvent) {
