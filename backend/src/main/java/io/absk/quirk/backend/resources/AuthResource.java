@@ -152,6 +152,9 @@ public class AuthResource {
                             .displayName(req.username)
                             .id(new ByteArray(userHandle))
                             .build())
+                    .authenticatorSelection(AuthenticatorSelectionCriteria.builder()
+                            .residentKey(ResidentKeyRequirement.REQUIRED)
+                            .build())
                     .build());
 
             pendingUserDetails.put(req.username, req);

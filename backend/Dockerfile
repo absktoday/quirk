@@ -1,6 +1,6 @@
 # Payara Micro multi-stage build for Quirk backend
 # Stage 1: Build the WAR with Maven
-FROM maven:3.9-eclipse-temurin-21 AS builder
+FROM maven:eclipse-temurin AS builder
 WORKDIR /build
 COPY pom.xml .
 
