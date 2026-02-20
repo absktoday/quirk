@@ -8,7 +8,7 @@ COPY src ./src
 RUN mvn package -DskipTests -B
 
 # Stage 2: Run on Payara Micro
-FROM payara/micro:7.2026.1-jdk21
+FROM payara/micro:7.2026.2
 USER root
 RUN mkdir -p /opt/payara/deployments /opt/payara/libs
 # Download PostgreSQL JDBC driver
