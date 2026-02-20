@@ -31,6 +31,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-quirk}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quirk_dev}
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-quirk}
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-Quirk}
+      WEBAUTHN_RP_ORIGIN: ${WEBAUTHN_RP_ORIGIN:-http://localhost:5173}
     ports:
       - "8080:8080"
     networks:
