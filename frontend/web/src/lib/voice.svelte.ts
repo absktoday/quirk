@@ -93,6 +93,7 @@ export async function joinVoice(channel: Channel) {
 		}
 
 		socket.onopen = () => {
+			if (ws !== socket) return;
 			connected = true;
 			connecting = false;
 			error = '';
@@ -100,16 +101,19 @@ export async function joinVoice(channel: Channel) {
 		};
 
 		socket.onmessage = (event) => {
+			if (ws !== socket) return;
 			const signal: VoiceSignal = JSON.parse(event.data);
 			handleSignal(signal);
 		};
 
 		socket.onerror = () => {
+			if (ws !== socket) return;
 			error = 'Failed to connect to voice server.';
 			connecting = false;
 		};
 
 		socket.onclose = (event) => {
+			if (ws !== socket) return;
 			if (connected || connecting) {
 				leaveVoice();
 				if (event.code !== 1000) {
