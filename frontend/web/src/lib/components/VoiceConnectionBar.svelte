@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getVoiceState, leaveVoice, toggleMute, toggleDeafen } from '$lib/voice.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { Badge } from '$lib/components/ui/badge';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import {
 		PhoneOff,
@@ -26,12 +27,13 @@
 				<div class="flex items-center gap-2 truncate text-[13px] text-muted-foreground">
 					<span class="truncate">{voice.currentChannel?.name}</span>
 					{#if voice.streaming}
-						<span
-							class="flex items-center gap-1 rounded-full bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-500"
+						<Badge
+							variant="secondary"
+							class="gap-1 bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-500"
 						>
 							<ScreenShare class="h-2.5 w-2.5" />
 							Sharing
-						</span>
+						</Badge>
 					{/if}
 				</div>
 			</div>

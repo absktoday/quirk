@@ -25,7 +25,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
  *     { "type": "join" }
  *     { "type": "leave" }
  *     { "type": "mute",      "muted": true/false }
- *     { "type": "screen-start" }
+ *     { "type": "screen-start", "hasAudio": true/false }
  *     { "type": "screen-stop" }
  *
  *   Server -> Client:
@@ -36,7 +36,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
  *     { "type": "answer",    "from": "userId", "sdp": "..." }
  *     { "type": "ice",       "from": "userId", "candidate": "..." }
  *     { "type": "mute",      "peerId": "...", "muted": true/false }
- *     { "type": "screen-start", "peerId": "...", "username": "..." }
+ *     { "type": "screen-start", "peerId": "...", "username": "...", "hasAudio": true/false }
  *     { "type": "screen-stop",  "peerId": "..." }
  */
 @ServerEndpoint(value = "/ws/voice/{channelId}")
@@ -44,6 +44,9 @@ public class VoiceSignalingEndpoint {
 
     // channelId -> set of sessions
     private static final Map<String, Set<Session>> channelSessions = new ConcurrentHashMap<>();
+
+    // channelId -> streaming session (tracks who is currently screen-sharing)
+    private static final Map<String, Session> channelStreamers = new ConcurrentHashMap<>();
 
     @Inject
     private JwtUtil jwtUtil;
@@ -93,6 +96,22 @@ public class VoiceSignalingEndpoint {
                 .build()
                 .toString();
         session.getAsyncRemote().sendText(peersMsg);
+
+        // If someone is currently streaming in this channel, notify the new joiner
+        Session streamer = channelStreamers.get(channelId);
+        if (streamer != null && streamer.isOpen()) {
+            String streamerId = (String) streamer.getUserProperties().get("userId");
+            String streamerName = (String) streamer.getUserProperties().get("username");
+            Boolean hasAudio = (Boolean) streamer.getUserProperties().getOrDefault("screenHasAudio", false);
+            String screenMsg = Json.createObjectBuilder()
+                    .add("type", "screen-start")
+                    .add("peerId", streamerId != null ? streamerId : "")
+                    .add("username", streamerName != null ? streamerName : "unknown")
+                    .add("hasAudio", hasAudio != null && hasAudio)
+                    .build()
+                    .toString();
+            session.getAsyncRemote().sendText(screenMsg);
+        }
 
         // Notify others about the new peer
         String joinMsg = Json.createObjectBuilder()
@@ -161,15 +180,26 @@ public class VoiceSignalingEndpoint {
                 }
                 case "screen-start" -> {
                     String username = (String) session.getUserProperties().get("username");
+                    boolean hasAudio = json.getBoolean("hasAudio", false);
+
+                    // Track this session as the active streamer
+                    session.getUserProperties().put("screenHasAudio", hasAudio);
+                    channelStreamers.put(channelId, session);
+
                     String screenStartMsg = Json.createObjectBuilder()
                             .add("type", "screen-start")
                             .add("peerId", userId)
                             .add("username", username != null ? username : "unknown")
+                            .add("hasAudio", hasAudio)
                             .build()
                             .toString();
                     broadcastExcept(channelId, screenStartMsg, session);
                 }
                 case "screen-stop" -> {
+                    // Clear the active streamer
+                    channelStreamers.remove(channelId);
+                    session.getUserProperties().remove("screenHasAudio");
+
                     String screenStopMsg = Json.createObjectBuilder()
                             .add("type", "screen-stop")
                             .add("peerId", userId)
@@ -188,11 +218,26 @@ public class VoiceSignalingEndpoint {
         String userId = (String) session.getUserProperties().get("userId");
 
         if (channelId != null) {
+            // If this session was the active streamer, clear it and notify peers
+            Session streamer = channelStreamers.get(channelId);
+            if (streamer != null && streamer.equals(session)) {
+                channelStreamers.remove(channelId);
+                if (userId != null) {
+                    String screenStopMsg = Json.createObjectBuilder()
+                            .add("type", "screen-stop")
+                            .add("peerId", userId)
+                            .build()
+                            .toString();
+                    broadcast(channelId, screenStopMsg);
+                }
+            }
+
             Set<Session> sessions = channelSessions.get(channelId);
             if (sessions != null) {
                 sessions.remove(session);
                 if (sessions.isEmpty()) {
                     channelSessions.remove(channelId);
+                    channelStreamers.remove(channelId);
                 }
             }
 

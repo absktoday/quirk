@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
-	import { Maximize, X, Volume2, VolumeX } from '@lucide/svelte';
+	import { Slider } from '$lib/components/ui/slider';
+	import { Badge } from '$lib/components/ui/badge';
+	import * as Tooltip from '$lib/components/ui/tooltip';
+	import { Maximize, Minimize, X, Volume2, VolumeX } from '@lucide/svelte';
 
 	let {
 		stream,
@@ -97,35 +100,51 @@
 	>
 		<!-- Left: Streamer info + audio -->
 		<div class="flex items-center gap-3">
-			<div
-				class="flex items-center gap-1.5 rounded-full bg-red-600/90 px-2.5 py-1 text-[11px] font-bold tracking-wide text-white uppercase shadow-lg"
+			<Badge
+				variant="destructive"
+				class="gap-1.5 rounded-full bg-red-600/90 px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase shadow-lg"
 			>
 				<div class="h-1.5 w-1.5 animate-pulse rounded-full bg-white"></div>
 				LIVE
-			</div>
+			</Badge>
 			<span class="text-sm font-semibold text-white drop-shadow-lg">
 				{username}'s screen
 			</span>
 
-			<!-- Audio controls (only for viewers when stream has audio) -->
-			{#if !isLocal && hasAudio}
+			<!-- Audio controls (always shown for viewers) -->
+			{#if !isLocal}
 				<div class="ml-2 flex items-center gap-2">
-					<button
-						onclick={toggleStreamMute}
-						class="flex items-center justify-center rounded-lg p-1 text-white/70 transition hover:bg-white/10 hover:text-white"
-					>
-						{#if isMutedStream}
-							<VolumeX class="h-4 w-4" />
-						{:else}
-							<Volume2 class="h-4 w-4" />
-						{/if}
-					</button>
-					<input
-						type="range"
-						min="0"
-						max="100"
+					<Tooltip.Provider>
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										variant="ghost"
+										size="icon-sm"
+										onclick={toggleStreamMute}
+										class="text-white/70 hover:bg-white/10 hover:text-white"
+									>
+										{#if isMutedStream}
+											<VolumeX class="h-4 w-4" />
+										{:else}
+											<Volume2 class="h-4 w-4" />
+										{/if}
+									</Button>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content>
+								<p>{isMutedStream ? 'Unmute stream' : 'Mute stream'}</p>
+							</Tooltip.Content>
+						</Tooltip.Root>
+					</Tooltip.Provider>
+					<Slider
+						type="single"
 						bind:value={volume}
-						class="h-1 w-20 cursor-pointer appearance-none rounded-full bg-white/20 accent-white [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md"
+						min={0}
+						max={100}
+						step={1}
+						class="w-20 **:data-[slot=slider-range]:bg-white **:data-[slot=slider-thumb]:h-3 **:data-[slot=slider-thumb]:w-3 **:data-[slot=slider-thumb]:border-white **:data-[slot=slider-track]:bg-white/20"
 					/>
 					<span class="min-w-[2ch] text-[11px] font-medium text-white/60">{volume}</span>
 				</div>
@@ -134,14 +153,30 @@
 
 		<!-- Right: Actions -->
 		<div class="flex items-center gap-2">
-			<Button
-				variant="ghost"
-				size="icon-sm"
-				onclick={toggleFullscreen}
-				class="text-white/70 hover:bg-white/10 hover:text-white"
-			>
-				<Maximize class="h-4 w-4" />
-			</Button>
+			<Tooltip.Provider>
+				<Tooltip.Root>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon-sm"
+								onclick={toggleFullscreen}
+								class="text-white/70 hover:bg-white/10 hover:text-white"
+							>
+								{#if isFullscreen}
+									<Minimize class="h-4 w-4" />
+								{:else}
+									<Maximize class="h-4 w-4" />
+								{/if}
+							</Button>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content>
+						<p>{isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}</p>
+					</Tooltip.Content>
+				</Tooltip.Root>
+			</Tooltip.Provider>
 			{#if isLocal && onStop}
 				<Button
 					variant="destructive"

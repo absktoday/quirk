@@ -15,7 +15,9 @@
 		type StreamQuality
 	} from '$lib/voice.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { Badge } from '$lib/components/ui/badge';
 	import * as Avatar from '$lib/components/ui/avatar';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import ScreenStreamView from './ScreenStreamView.svelte';
 	import {
@@ -31,9 +33,7 @@
 		Monitor,
 		Eye,
 		EyeOff,
-		ChevronDown,
-		Check,
-		Settings
+		Check
 	} from '@lucide/svelte';
 
 	let { channel }: { channel: Channel } = $props();
@@ -47,7 +47,6 @@
 	const someoneIsStreaming = $derived(voice.screenPeerId !== null);
 	const showStream = $derived(voice.watchingStream && voice.screenStream !== null);
 
-	let showQualityPicker = $state(false);
 	let includeAudio = $state(true);
 
 	function handleStartStream() {
@@ -61,12 +60,13 @@
 		<Volume2 class="mr-2 h-5 w-5 text-muted-foreground" />
 		<h3 class="text-sm font-semibold text-foreground">{channel.name}</h3>
 		{#if voice.connected && isThisChannel}
-			<span
-				class="ml-3 flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+			<Badge
+				variant="secondary"
+				class="ml-3 gap-1.5 bg-primary/15 text-[11px] font-semibold text-primary"
 			>
 				<div class="h-1.5 w-1.5 animate-pulse rounded-full bg-primary"></div>
 				Connected
-			</span>
+			</Badge>
 		{/if}
 	</div>
 
@@ -249,133 +249,185 @@
 				<div
 					class="mt-8 flex items-center gap-4 rounded-3xl border border-border bg-background px-6 py-4 shadow-2xl"
 				>
-					<!-- Mute -->
-					<Button
-						variant={voice.muted ? 'destructive' : 'secondary'}
-						size="icon"
-						onclick={toggleMute}
-						class="size-14 rounded-2xl shadow-lg transition-all active:scale-90"
-					>
-						{#if voice.muted}
-							<MicOff class="size-6" />
-						{:else}
-							<Mic class="size-6" />
-						{/if}
-					</Button>
+					<Tooltip.Provider>
+						<!-- Mute -->
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										variant={voice.muted ? 'destructive' : 'secondary'}
+										size="icon"
+										onclick={toggleMute}
+										class="size-14 rounded-2xl shadow-lg transition-all active:scale-90"
+									>
+										{#if voice.muted}
+											<MicOff class="size-6" />
+										{:else}
+											<Mic class="size-6" />
+										{/if}
+									</Button>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content>
+								<p>{voice.muted ? 'Unmute' : 'Mute'}</p>
+							</Tooltip.Content>
+						</Tooltip.Root>
 
-					<!-- Deafen -->
-					<Button
-						variant={voice.deafened ? 'destructive' : 'secondary'}
-						size="icon"
-						onclick={toggleDeafen}
-						class="size-14 rounded-2xl shadow-lg transition-all active:scale-90"
-					>
-						{#if voice.deafened}
-							<HeadphoneOff class="size-6" />
-						{:else}
-							<Headphones class="size-6" />
-						{/if}
-					</Button>
+						<!-- Deafen -->
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										variant={voice.deafened ? 'destructive' : 'secondary'}
+										size="icon"
+										onclick={toggleDeafen}
+										class="size-14 rounded-2xl shadow-lg transition-all active:scale-90"
+									>
+										{#if voice.deafened}
+											<HeadphoneOff class="size-6" />
+										{:else}
+											<Headphones class="size-6" />
+										{/if}
+									</Button>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content>
+								<p>{voice.deafened ? 'Undeafen' : 'Deafen'}</p>
+							</Tooltip.Content>
+						</Tooltip.Root>
 
-					<div class="mx-1 h-10 w-px bg-border"></div>
+						<div class="mx-1 h-10 w-px bg-border"></div>
 
-					<!-- Screen Share with dropdown -->
-					<div class="flex items-center gap-1">
-						{#if isLocalStreaming}
-							<!-- Stop sharing button -->
-							<Button
-								size="icon"
-								onclick={stopScreenShare}
-								class="size-14 rounded-2xl bg-emerald-600 text-white shadow-lg ring-2 ring-emerald-400/50 transition-all hover:bg-emerald-700 active:scale-90"
-							>
-								<ScreenShareOff class="size-6" />
-							</Button>
-						{:else}
-							<!-- Start sharing with quality dropdown -->
-							<DropdownMenu.Root>
-								<DropdownMenu.Trigger>
-									{#snippet child({ props })}
-										<Button
-											{...props}
-											variant="secondary"
-											disabled={someoneIsStreaming && !isLocalStreaming}
-											class="size-14 rounded-2xl shadow-lg transition-all active:scale-90"
-										>
-											<ScreenShare class="size-6" />
-										</Button>
-									{/snippet}
-								</DropdownMenu.Trigger>
-								<DropdownMenu.Content class="w-64" align="center" side="top" sideOffset={12}>
-									<div class="px-2 py-1.5">
-										<p class="text-sm font-semibold text-foreground">Share Your Screen</p>
-										<p class="text-xs text-muted-foreground">Select stream quality</p>
-									</div>
-									<DropdownMenu.Separator />
-									<!-- Quality options -->
-									{#each STREAM_QUALITY_PRESETS as preset}
+						<!-- Screen Share with dropdown -->
+						<div class="flex items-center gap-1">
+							{#if isLocalStreaming}
+								<!-- Stop sharing button -->
+								<Tooltip.Root>
+									<Tooltip.Trigger>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												size="icon"
+												onclick={stopScreenShare}
+												class="size-14 rounded-2xl bg-emerald-600 text-white shadow-lg ring-2 ring-emerald-400/50 transition-all hover:bg-emerald-700 active:scale-90"
+											>
+												<ScreenShareOff class="size-6" />
+											</Button>
+										{/snippet}
+									</Tooltip.Trigger>
+									<Tooltip.Content>
+										<p>Stop sharing</p>
+									</Tooltip.Content>
+								</Tooltip.Root>
+							{:else}
+								<!-- Start sharing with quality dropdown -->
+								<DropdownMenu.Root>
+									<DropdownMenu.Trigger>
+										{#snippet child({ props })}
+											<Button
+												{...props}
+												variant="secondary"
+												disabled={someoneIsStreaming && !isLocalStreaming}
+												class="size-14 rounded-2xl shadow-lg transition-all active:scale-90"
+											>
+												<ScreenShare class="size-6" />
+											</Button>
+										{/snippet}
+									</DropdownMenu.Trigger>
+									<DropdownMenu.Content class="w-64" align="center" side="top" sideOffset={12}>
+										<div class="px-2 py-1.5">
+											<p class="text-sm font-semibold text-foreground">Share Your Screen</p>
+											<p class="text-xs text-muted-foreground">Select stream quality</p>
+										</div>
+										<DropdownMenu.Separator />
+										<!-- Quality options -->
+										{#each STREAM_QUALITY_PRESETS as preset}
+											<DropdownMenu.Item
+												onclick={() => setStreamQuality(preset)}
+												class="flex items-center justify-between"
+											>
+												<span>{preset.label}</span>
+												{#if voice.streamQuality.label === preset.label}
+													<Check class="h-4 w-4 text-primary" />
+												{/if}
+											</DropdownMenu.Item>
+										{/each}
+										<DropdownMenu.Separator />
+										<!-- Include audio toggle -->
 										<DropdownMenu.Item
-											onclick={() => setStreamQuality(preset)}
+											onclick={() => (includeAudio = !includeAudio)}
 											class="flex items-center justify-between"
 										>
-											<span>{preset.label}</span>
-											{#if voice.streamQuality.label === preset.label}
+											<span>Include system audio</span>
+											{#if includeAudio}
 												<Check class="h-4 w-4 text-primary" />
 											{/if}
 										</DropdownMenu.Item>
-									{/each}
-									<DropdownMenu.Separator />
-									<!-- Include audio toggle -->
-									<DropdownMenu.Item
-										onclick={() => (includeAudio = !includeAudio)}
-										class="flex items-center justify-between"
-									>
-										<span>Include system audio</span>
-										{#if includeAudio}
-											<Check class="h-4 w-4 text-primary" />
-										{/if}
-									</DropdownMenu.Item>
-									<DropdownMenu.Separator />
-									<DropdownMenu.Item
-										onclick={handleStartStream}
-										class="font-semibold text-primary focus:text-primary"
-									>
-										<Monitor class="mr-2 h-4 w-4" />
-										Start Streaming ({voice.streamQuality.label})
-									</DropdownMenu.Item>
-								</DropdownMenu.Content>
-							</DropdownMenu.Root>
-						{/if}
-					</div>
-
-					<!-- Watch/Unwatch button (only visible when someone else is streaming) -->
-					{#if someoneIsStreaming && !isLocalStreaming}
-						<Button
-							variant={voice.watchingStream ? 'default' : 'secondary'}
-							size="icon"
-							onclick={() => setWatchStream(!voice.watchingStream)}
-							class="size-14 rounded-2xl shadow-lg transition-all active:scale-90 {voice.watchingStream
-								? 'bg-sky-600 text-white hover:bg-sky-700'
-								: ''}"
-						>
-							{#if voice.watchingStream}
-								<EyeOff class="size-6" />
-							{:else}
-								<Eye class="size-6" />
+										<DropdownMenu.Separator />
+										<DropdownMenu.Item
+											onclick={handleStartStream}
+											class="font-semibold text-primary focus:text-primary"
+										>
+											<Monitor class="mr-2 h-4 w-4" />
+											Start Streaming ({voice.streamQuality.label})
+										</DropdownMenu.Item>
+									</DropdownMenu.Content>
+								</DropdownMenu.Root>
 							{/if}
-						</Button>
-					{/if}
+						</div>
 
-					<div class="mx-1 h-10 w-px bg-border"></div>
+						<!-- Watch/Unwatch button (only visible when someone else is streaming) -->
+						{#if someoneIsStreaming && !isLocalStreaming}
+							<Tooltip.Root>
+								<Tooltip.Trigger>
+									{#snippet child({ props })}
+										<Button
+											{...props}
+											variant={voice.watchingStream ? 'default' : 'secondary'}
+											size="icon"
+											onclick={() => setWatchStream(!voice.watchingStream)}
+											class="size-14 rounded-2xl shadow-lg transition-all active:scale-90 {voice.watchingStream
+												? 'bg-sky-600 text-white hover:bg-sky-700'
+												: ''}"
+										>
+											{#if voice.watchingStream}
+												<EyeOff class="size-6" />
+											{:else}
+												<Eye class="size-6" />
+											{/if}
+										</Button>
+									{/snippet}
+								</Tooltip.Trigger>
+								<Tooltip.Content>
+									<p>{voice.watchingStream ? 'Stop watching' : 'Watch stream'}</p>
+								</Tooltip.Content>
+							</Tooltip.Root>
+						{/if}
 
-					<!-- Disconnect -->
-					<Button
-						variant="destructive"
-						size="icon"
-						onclick={leaveVoice}
-						class="size-14 rounded-2xl shadow-lg shadow-destructive/20 transition-all hover:bg-destructive active:scale-90"
-					>
-						<PhoneOff class="size-6" />
-					</Button>
+						<div class="mx-1 h-10 w-px bg-border"></div>
+
+						<!-- Disconnect -->
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										variant="destructive"
+										size="icon"
+										onclick={leaveVoice}
+										class="size-14 rounded-2xl shadow-lg shadow-destructive/20 transition-all hover:bg-destructive active:scale-90"
+									>
+										<PhoneOff class="size-6" />
+									</Button>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content>
+								<p>Disconnect</p>
+							</Tooltip.Content>
+						</Tooltip.Root>
+					</Tooltip.Provider>
 				</div>
 			</div>
 		{:else if voice.connected && !isThisChannel}
