@@ -28,7 +28,7 @@
 	const voice = getVoiceState();
 
 	// Check if we are in THIS channel
-	const isThisChannel = $derived(voice.currentChannel?.id === channel.id);
+	const isThisChannel = $derived(voice.currentChannel?.id === channel?.id);
 </script>
 
 <div class="flex flex-1 flex-col overflow-hidden">

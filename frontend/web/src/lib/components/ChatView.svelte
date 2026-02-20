@@ -33,6 +33,8 @@
 	// Reconnect when channel changes
 	$effect(() => {
 		const ch = channel;
+		if (!ch) return;
+
 		messages = [];
 		hasMore = true;
 		typingUsers = new Map();
@@ -125,9 +127,10 @@
 		};
 
 		socket.onclose = () => {
+			if (ws !== socket) return;
 			// Reconnect after a short delay
 			setTimeout(() => {
-				if (channel.id === channelId) {
+				if (channel?.id === channelId) {
 					connectWebSocket(channelId);
 				}
 			}, 3000);
