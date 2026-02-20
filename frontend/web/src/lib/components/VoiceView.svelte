@@ -9,10 +9,12 @@
 		toggleDeafen,
 		startScreenShare,
 		stopScreenShare,
-		setStreamQuality,
+		setStreamResolution,
+		setStreamFps,
+		setTextMode,
 		setWatchStream,
-		STREAM_QUALITY_PRESETS,
-		type StreamQuality
+		STREAM_RESOLUTIONS,
+		STREAM_FPS_OPTIONS
 	} from '$lib/voice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
@@ -33,7 +35,8 @@
 		Monitor,
 		Eye,
 		EyeOff,
-		Check
+		Check,
+		Type
 	} from '@lucide/svelte';
 
 	let { channel }: { channel: Channel } = $props();
@@ -41,7 +44,6 @@
 	const auth = getAuth();
 	const voice = getVoiceState();
 
-	// Check if we are in THIS channel
 	const isThisChannel = $derived(voice.currentChannel?.id === channel?.id);
 	const isLocalStreaming = $derived(voice.streaming && voice.screenPeerId === auth.user?.id);
 	const someoneIsStreaming = $derived(voice.screenPeerId !== null);
@@ -261,17 +263,11 @@
 										onclick={toggleMute}
 										class="size-14 rounded-2xl shadow-lg transition-all active:scale-90"
 									>
-										{#if voice.muted}
-											<MicOff class="size-6" />
-										{:else}
-											<Mic class="size-6" />
-										{/if}
+										{#if voice.muted}<MicOff class="size-6" />{:else}<Mic class="size-6" />{/if}
 									</Button>
 								{/snippet}
 							</Tooltip.Trigger>
-							<Tooltip.Content>
-								<p>{voice.muted ? 'Unmute' : 'Mute'}</p>
-							</Tooltip.Content>
+							<Tooltip.Content><p>{voice.muted ? 'Unmute' : 'Mute'}</p></Tooltip.Content>
 						</Tooltip.Root>
 
 						<!-- Deafen -->
@@ -285,25 +281,20 @@
 										onclick={toggleDeafen}
 										class="size-14 rounded-2xl shadow-lg transition-all active:scale-90"
 									>
-										{#if voice.deafened}
-											<HeadphoneOff class="size-6" />
-										{:else}
-											<Headphones class="size-6" />
-										{/if}
+										{#if voice.deafened}<HeadphoneOff class="size-6" />{:else}<Headphones
+												class="size-6"
+											/>{/if}
 									</Button>
 								{/snippet}
 							</Tooltip.Trigger>
-							<Tooltip.Content>
-								<p>{voice.deafened ? 'Undeafen' : 'Deafen'}</p>
-							</Tooltip.Content>
+							<Tooltip.Content><p>{voice.deafened ? 'Undeafen' : 'Deafen'}</p></Tooltip.Content>
 						</Tooltip.Root>
 
 						<div class="mx-1 h-10 w-px bg-border"></div>
 
-						<!-- Screen Share with dropdown -->
+						<!-- Screen Share -->
 						<div class="flex items-center gap-1">
 							{#if isLocalStreaming}
-								<!-- Stop sharing button -->
 								<Tooltip.Root>
 									<Tooltip.Trigger>
 										{#snippet child({ props })}
@@ -317,12 +308,9 @@
 											</Button>
 										{/snippet}
 									</Tooltip.Trigger>
-									<Tooltip.Content>
-										<p>Stop sharing</p>
-									</Tooltip.Content>
+									<Tooltip.Content><p>Stop sharing</p></Tooltip.Content>
 								</Tooltip.Root>
 							{:else}
-								<!-- Start sharing with quality dropdown -->
 								<DropdownMenu.Root>
 									<DropdownMenu.Trigger>
 										{#snippet child({ props })}
@@ -339,46 +327,96 @@
 									<DropdownMenu.Content class="w-64" align="center" side="top" sideOffset={12}>
 										<div class="px-2 py-1.5">
 											<p class="text-sm font-semibold text-foreground">Share Your Screen</p>
-											<p class="text-xs text-muted-foreground">Select stream quality</p>
+											<p class="text-xs text-muted-foreground">Configure stream settings</p>
 										</div>
 										<DropdownMenu.Separator />
-										<!-- Quality options -->
-										{#each STREAM_QUALITY_PRESETS as preset}
+										<!-- Text Mode -->
+										<DropdownMenu.Item
+											onSelect={(e) => {
+												e.preventDefault();
+												setTextMode(!voice.textMode);
+											}}
+											class="flex items-center justify-between gap-6"
+										>
+											<div class="flex items-center gap-2">
+												<Type class="h-4 w-4 text-muted-foreground" />
+												<span>Text Mode</span>
+											</div>
+											{#if voice.textMode}<Check class="h-4 w-4 text-primary" />{/if}
+										</DropdownMenu.Item>
+										<DropdownMenu.Separator />
+										<!-- Resolution -->
+										<DropdownMenu.Label
+											class="text-[10px] tracking-wider text-muted-foreground uppercase"
+											>Resolution</DropdownMenu.Label
+										>
+										{#each STREAM_RESOLUTIONS as res}
 											<DropdownMenu.Item
-												onclick={() => setStreamQuality(preset)}
+												onSelect={(e) => {
+													e.preventDefault();
+													setStreamResolution(res);
+												}}
 												class="flex items-center justify-between"
+												disabled={voice.textMode}
 											>
-												<span>{preset.label}</span>
-												{#if voice.streamQuality.label === preset.label}
-													<Check class="h-4 w-4 text-primary" />
-												{/if}
+												<span>{res.label}</span>
+												{#if voice.streamResolution.label === res.label}<Check
+														class="h-4 w-4 text-primary"
+													/>{/if}
 											</DropdownMenu.Item>
 										{/each}
 										<DropdownMenu.Separator />
-										<!-- Include audio toggle -->
+										<!-- FPS -->
+										<DropdownMenu.Label
+											class="text-[10px] tracking-wider text-muted-foreground uppercase"
+											>Frame Rate</DropdownMenu.Label
+										>
+										{#each STREAM_FPS_OPTIONS as fps}
+											<DropdownMenu.Item
+												onSelect={(e) => {
+													e.preventDefault();
+													setStreamFps(fps);
+												}}
+												class="flex items-center justify-between"
+												disabled={voice.textMode}
+											>
+												<span>{fps.label}</span>
+												{#if voice.streamFps.label === fps.label}<Check
+														class="h-4 w-4 text-primary"
+													/>{/if}
+											</DropdownMenu.Item>
+										{/each}
+										<DropdownMenu.Separator />
+										<!-- System audio -->
 										<DropdownMenu.Item
-											onclick={() => (includeAudio = !includeAudio)}
+											onSelect={(e) => {
+												e.preventDefault();
+												includeAudio = !includeAudio;
+											}}
 											class="flex items-center justify-between"
 										>
 											<span>Include system audio</span>
-											{#if includeAudio}
-												<Check class="h-4 w-4 text-primary" />
-											{/if}
+											{#if includeAudio}<Check class="h-4 w-4 text-primary" />{/if}
 										</DropdownMenu.Item>
 										<DropdownMenu.Separator />
+										<!-- Start -->
 										<DropdownMenu.Item
 											onclick={handleStartStream}
 											class="font-semibold text-primary focus:text-primary"
 										>
 											<Monitor class="mr-2 h-4 w-4" />
-											Start Streaming ({voice.streamQuality.label})
+											{#if voice.textMode}
+												Start Streaming (Text Mode)
+											{:else}
+												Start Streaming ({voice.streamResolution.label} {voice.streamFps.label})
+											{/if}
 										</DropdownMenu.Item>
 									</DropdownMenu.Content>
 								</DropdownMenu.Root>
 							{/if}
 						</div>
 
-						<!-- Watch/Unwatch button (only visible when someone else is streaming) -->
+						<!-- Watch/Unwatch -->
 						{#if someoneIsStreaming && !isLocalStreaming}
 							<Tooltip.Root>
 								<Tooltip.Trigger>
@@ -392,17 +430,15 @@
 												? 'bg-sky-600 text-white hover:bg-sky-700'
 												: ''}"
 										>
-											{#if voice.watchingStream}
-												<EyeOff class="size-6" />
-											{:else}
-												<Eye class="size-6" />
-											{/if}
+											{#if voice.watchingStream}<EyeOff class="size-6" />{:else}<Eye
+													class="size-6"
+												/>{/if}
 										</Button>
 									{/snippet}
 								</Tooltip.Trigger>
-								<Tooltip.Content>
-									<p>{voice.watchingStream ? 'Stop watching' : 'Watch stream'}</p>
-								</Tooltip.Content>
+								<Tooltip.Content
+									><p>{voice.watchingStream ? 'Stop watching' : 'Watch stream'}</p></Tooltip.Content
+								>
 							</Tooltip.Root>
 						{/if}
 
@@ -423,15 +459,12 @@
 									</Button>
 								{/snippet}
 							</Tooltip.Trigger>
-							<Tooltip.Content>
-								<p>Disconnect</p>
-							</Tooltip.Content>
+							<Tooltip.Content><p>Disconnect</p></Tooltip.Content>
 						</Tooltip.Root>
 					</Tooltip.Provider>
 				</div>
 			</div>
 		{:else if voice.connected && !isThisChannel}
-			<!-- Shows "In another channel" message -->
 			<div class="max-w-sm text-center">
 				<div class="mb-6 flex justify-center">
 					<div class="rounded-full bg-secondary p-6">
@@ -447,10 +480,8 @@
 				<div class="flex justify-center">
 					<Button
 						onclick={() => joinVoice(channel)}
-						class="min-w-40 rounded-xl font-bold transition-all"
+						class="min-w-40 rounded-xl font-bold transition-all">Switch to this channel</Button
 					>
-						Switch to this channel
-					</Button>
 				</div>
 			</div>
 		{/if}

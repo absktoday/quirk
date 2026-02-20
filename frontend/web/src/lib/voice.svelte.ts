@@ -3,24 +3,37 @@ import * as api from './api';
 import { getAuth } from './auth.svelte';
 import { playVoiceSound } from './audio';
 
-// --- Quality Presets ---
+// --- Stream Quality Options ---
 
-export interface StreamQuality {
+export interface StreamResolution {
 	label: string;
 	width: number;
 	height: number;
-	frameRate: number;
-	bitrate: number;
 }
 
-export const STREAM_QUALITY_PRESETS: StreamQuality[] = [
-	{ label: '720p 30fps', width: 1280, height: 720, frameRate: 30, bitrate: 3_000_000 },
-	{ label: '720p 60fps', width: 1280, height: 720, frameRate: 60, bitrate: 4_500_000 },
-	{ label: '1080p 30fps', width: 1920, height: 1080, frameRate: 30, bitrate: 6_000_000 },
-	{ label: '1080p 60fps', width: 1920, height: 1080, frameRate: 60, bitrate: 8_000_000 },
-	{ label: '1440p 30fps', width: 2560, height: 1440, frameRate: 30, bitrate: 10_000_000 },
-	{ label: '1440p 60fps', width: 2560, height: 1440, frameRate: 60, bitrate: 14_000_000 }
+export interface StreamFps {
+	label: string;
+	value: number;
+}
+
+export const STREAM_RESOLUTIONS: StreamResolution[] = [
+	{ label: '720p', width: 1280, height: 720 },
+	{ label: '1080p', width: 1920, height: 1080 },
+	{ label: '1440p', width: 2560, height: 1440 }
 ];
+
+export const STREAM_FPS_OPTIONS: StreamFps[] = [
+	{ label: '15 FPS', value: 15 },
+	{ label: '30 FPS', value: 30 },
+	{ label: '60 FPS', value: 60 }
+];
+
+function computeBitrate(width: number, height: number, fps: number): number {
+	// Scale bitrate by pixel count × fps, with 1080p30 = 6 Mbps as baseline
+	const baseline = 1920 * 1080 * 30;
+	const pixels = width * height * fps;
+	return Math.round((pixels / baseline) * 6_000_000);
+}
 
 // --- State ---
 
@@ -33,7 +46,9 @@ export interface VoiceState {
 	error: string;
 	peers: Map<string, { username: string; muted: boolean }>;
 	streaming: boolean;
-	streamQuality: StreamQuality;
+	streamResolution: StreamResolution;
+	streamFps: StreamFps;
+	textMode: boolean;
 	screenPeerId: string | null;
 	screenUsername: string | null;
 	screenStream: MediaStream | null;
@@ -51,7 +66,9 @@ let peers = $state<Map<string, { username: string; muted: boolean }>>(new Map())
 
 // Screen sharing state
 let streaming = $state(false);
-let streamQuality = $state<StreamQuality>(STREAM_QUALITY_PRESETS[3]); // default 1080p60
+let streamResolution = $state<StreamResolution>(STREAM_RESOLUTIONS[1]); // default 1080p
+let streamFps = $state<StreamFps>(STREAM_FPS_OPTIONS[2]); // default 60fps
+let textMode = $state(false);
 let screenPeerId = $state<string | null>(null);
 let screenUsername = $state<string | null>(null);
 let screenStream = $state<MediaStream | null>(null);
@@ -100,8 +117,14 @@ export function getVoiceState() {
 		get streaming() {
 			return streaming;
 		},
-		get streamQuality() {
-			return streamQuality;
+		get streamResolution() {
+			return streamResolution;
+		},
+		get streamFps() {
+			return streamFps;
+		},
+		get textMode() {
+			return textMode;
 		},
 		get screenPeerId() {
 			return screenPeerId;
@@ -256,21 +279,37 @@ export function toggleDeafen() {
 
 // --- Screen Sharing ---
 
-export function setStreamQuality(quality: StreamQuality) {
-	streamQuality = quality;
+export function setStreamResolution(res: StreamResolution) {
+	streamResolution = res;
+	if (textMode) textMode = false;
+}
+
+export function setStreamFps(fps: StreamFps) {
+	streamFps = fps;
+	if (textMode) textMode = false;
+}
+
+export function setTextMode(on: boolean) {
+	textMode = on;
+	if (on) {
+		streamResolution = STREAM_RESOLUTIONS[1]; // 1080p
+		streamFps = { label: '5 FPS', value: 5 };
+	}
 }
 
 export async function startScreenShare(includeAudio: boolean = true) {
 	if (streaming || !connected) return;
 
-	const q = streamQuality;
+	const res = streamResolution;
+	const fps = textMode ? 5 : streamFps.value;
+	const bitrate = computeBitrate(res.width, res.height, fps);
 
 	try {
 		localScreenStream = await navigator.mediaDevices.getDisplayMedia({
 			video: {
-				width: { ideal: q.width },
-				height: { ideal: q.height },
-				frameRate: { ideal: q.frameRate },
+				width: { ideal: res.width },
+				height: { ideal: res.height },
+				frameRate: { ideal: fps },
 				cursor: 'always'
 			} as any,
 			audio: includeAudio
@@ -306,8 +345,8 @@ export async function startScreenShare(includeAudio: boolean = true) {
 			if (!params.encodings || params.encodings.length === 0) {
 				params.encodings = [{}];
 			}
-			params.encodings[0].maxBitrate = q.bitrate;
-			params.encodings[0].maxFramerate = q.frameRate;
+			params.encodings[0].maxBitrate = bitrate;
+			params.encodings[0].maxFramerate = fps;
 			await videoSender.setParameters(params);
 		} catch (e) {
 			console.warn('Failed to set encoding params for peer', peerId, e);
@@ -435,6 +474,19 @@ async function handleSignal(signal: VoiceSignal) {
 				const answer = await pc.createAnswer();
 				await pc.setLocalDescription(answer);
 				ws?.send(JSON.stringify({ type: 'answer', to: signal.from, sdp: answer.sdp }));
+
+				// If we're screen sharing, the joiner's offer only had audio.
+				// The answer can't introduce new media — so we send a follow-up
+				// offer that includes the video track.
+				if (localScreenStream && localScreenStream.getVideoTracks().length > 0) {
+					try {
+						const reoffer = await pc.createOffer();
+						await pc.setLocalDescription(reoffer);
+						ws?.send(JSON.stringify({ type: 'offer', to: signal.from, sdp: reoffer.sdp }));
+					} catch (e) {
+						console.warn('Failed to renegotiate screen share for late joiner:', e);
+					}
+				}
 			}
 			break;
 		case 'answer':
