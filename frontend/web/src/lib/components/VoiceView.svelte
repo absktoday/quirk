@@ -6,10 +6,13 @@
 		joinVoice,
 		leaveVoice,
 		toggleMute,
-		toggleDeafen
+		toggleDeafen,
+		startScreenShare,
+		stopScreenShare
 	} from '$lib/voice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Avatar from '$lib/components/ui/avatar';
+	import ScreenStreamView from './ScreenStreamView.svelte';
 	import {
 		AudioLines,
 		Mic,
@@ -19,7 +22,9 @@
 		PhoneOff,
 		Wifi,
 		WifiOff,
-		Volume2
+		Volume2,
+		ScreenShare,
+		ScreenShareOff
 	} from '@lucide/svelte';
 
 	let { channel }: { channel: Channel } = $props();
@@ -29,6 +34,8 @@
 
 	// Check if we are in THIS channel
 	const isThisChannel = $derived(voice.currentChannel?.id === channel?.id);
+	const isLocalStreaming = $derived(voice.streaming && voice.screenPeerId === auth.user?.id);
+	const someoneIsStreaming = $derived(voice.screenPeerId !== null && voice.screenStream !== null);
 </script>
 
 <div class="flex flex-1 flex-col overflow-hidden">
@@ -100,35 +107,59 @@
 			</div>
 		{:else if voice.connected && isThisChannel}
 			<!-- Connected view -->
-			<div class="flex h-full w-full max-w-4xl flex-col items-center justify-between py-12">
+			<div class="flex h-full w-full max-w-5xl flex-col items-center justify-between py-6">
+				<!-- Screen share area -->
+				{#if someoneIsStreaming && voice.screenStream}
+					<div class="mb-6 w-full max-w-4xl">
+						<ScreenStreamView
+							stream={voice.screenStream}
+							username={voice.screenUsername || 'Unknown'}
+							isLocal={isLocalStreaming}
+							onStop={stopScreenShare}
+						/>
+					</div>
+				{/if}
+
 				<!-- Participants grid -->
 				<div
-					class="group/grid flex w-full flex-1 flex-wrap content-center items-center justify-center gap-8"
+					class="group/grid flex w-full flex-1 flex-wrap content-center items-center justify-center {someoneIsStreaming
+						? 'gap-4'
+						: 'gap-8'}"
 				>
 					<!-- Self -->
-					<div class="flex flex-col items-center gap-4 transition-all duration-300">
+					<div
+						class="flex flex-col items-center {someoneIsStreaming
+							? 'gap-2'
+							: 'gap-4'} transition-all duration-300"
+					>
 						<div class="group/avatar relative">
 							<Avatar.Root
-								class="size-28 ring-4 ring-offset-4 ring-offset-background transition-all {voice.muted
+								class="{someoneIsStreaming
+									? 'size-16'
+									: 'size-28'} ring-4 ring-offset-4 ring-offset-background transition-all {voice.muted
 									? 'ring-destructive/30'
 									: 'ring-primary/50'}"
 							>
 								<Avatar.Fallback
-									class="bg-primary text-3xl font-bold text-primary-foreground uppercase"
+									class="bg-primary {someoneIsStreaming
+										? 'text-lg'
+										: 'text-3xl'} font-bold text-primary-foreground uppercase"
 								>
 									{auth.user?.username?.charAt(0) || '?'}
 								</Avatar.Fallback>
 							</Avatar.Root>
 							{#if voice.muted}
 								<div
-									class="absolute -right-1 -bottom-1 flex h-9 w-9 items-center justify-center rounded-full border-4 border-background bg-destructive text-white shadow-lg transition-transform group-hover/avatar:scale-110"
+									class="absolute -right-1 -bottom-1 flex {someoneIsStreaming
+										? 'h-6 w-6'
+										: 'h-9 w-9'} items-center justify-center rounded-full border-4 border-background bg-destructive text-white shadow-lg transition-transform group-hover/avatar:scale-110"
 								>
-									<MicOff class="h-5 w-5" />
+									<MicOff class={someoneIsStreaming ? 'h-3 w-3' : 'h-5 w-5'} />
 								</div>
 							{/if}
 						</div>
 						<div class="text-center">
-							<p class="text-lg font-bold text-foreground">
+							<p class="{someoneIsStreaming ? 'text-sm' : 'text-lg'} font-bold text-foreground">
 								{auth.user?.displayName || auth.user?.username}
 								<span class="ml-1 text-xs font-normal text-muted-foreground">(You)</span>
 							</p>
@@ -137,35 +168,47 @@
 
 					<!-- Other peers -->
 					{#each [...voice.peers.entries()] as [peerId, peer] (peerId)}
-						<div class="flex flex-col items-center gap-4 transition-all duration-300">
+						<div
+							class="flex flex-col items-center {someoneIsStreaming
+								? 'gap-2'
+								: 'gap-4'} transition-all duration-300"
+						>
 							<div class="group/avatar relative">
 								<Avatar.Root
-									class="size-28 ring-4 ring-offset-4 ring-offset-background transition-all {peer.muted
+									class="{someoneIsStreaming
+										? 'size-16'
+										: 'size-28'} ring-4 ring-offset-4 ring-offset-background transition-all {peer.muted
 										? 'ring-destructive/30'
 										: 'ring-primary/50'}"
 								>
 									<Avatar.Fallback
-										class="bg-primary text-3xl font-bold text-primary-foreground uppercase"
+										class="bg-primary {someoneIsStreaming
+											? 'text-lg'
+											: 'text-3xl'} font-bold text-primary-foreground uppercase"
 									>
 										{peer.username.charAt(0)}
 									</Avatar.Fallback>
 								</Avatar.Root>
 								{#if peer.muted}
 									<div
-										class="absolute -right-1 -bottom-1 flex h-9 w-9 items-center justify-center rounded-full border-4 border-background bg-destructive text-white shadow-lg"
+										class="absolute -right-1 -bottom-1 flex {someoneIsStreaming
+											? 'h-6 w-6'
+											: 'h-9 w-9'} items-center justify-center rounded-full border-4 border-background bg-destructive text-white shadow-lg"
 									>
-										<MicOff class="h-5 w-5" />
+										<MicOff class={someoneIsStreaming ? 'h-3 w-3' : 'h-5 w-5'} />
 									</div>
 								{/if}
 							</div>
-							<p class="text-lg font-bold text-foreground">{peer.username}</p>
+							<p class="{someoneIsStreaming ? 'text-sm' : 'text-lg'} font-bold text-foreground">
+								{peer.username}
+							</p>
 						</div>
 					{/each}
 				</div>
 
 				<!-- Controls -->
 				<div
-					class="mt-12 flex items-center gap-6 rounded-3xl border border-border bg-background px-8 py-4 shadow-2xl"
+					class="mt-8 flex items-center gap-6 rounded-3xl border border-border bg-background px-8 py-4 shadow-2xl"
 				>
 					<!-- Mute -->
 					<Button
@@ -192,6 +235,31 @@
 							<HeadphoneOff class="size-7" />
 						{:else}
 							<Headphones class="size-7" />
+						{/if}
+					</Button>
+
+					<div class="mx-2 h-10 w-px bg-border"></div>
+
+					<!-- Screen Share -->
+					<Button
+						variant={isLocalStreaming ? 'default' : 'secondary'}
+						size="icon"
+						onclick={() => {
+							if (isLocalStreaming) {
+								stopScreenShare();
+							} else {
+								startScreenShare();
+							}
+						}}
+						disabled={voice.screenPeerId !== null && !isLocalStreaming}
+						class="size-16 rounded-2xl shadow-lg transition-all active:scale-90 {isLocalStreaming
+							? 'bg-emerald-600 text-white ring-2 ring-emerald-400/50 hover:bg-emerald-700'
+							: ''}"
+					>
+						{#if isLocalStreaming}
+							<ScreenShareOff class="size-7" />
+						{:else}
+							<ScreenShare class="size-7" />
 						{/if}
 					</Button>
 

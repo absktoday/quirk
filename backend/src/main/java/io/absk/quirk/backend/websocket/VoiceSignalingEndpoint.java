@@ -25,6 +25,8 @@ import java.util.concurrent.CopyOnWriteArraySet;
  *     { "type": "join" }
  *     { "type": "leave" }
  *     { "type": "mute",      "muted": true/false }
+ *     { "type": "screen-start" }
+ *     { "type": "screen-stop" }
  *
  *   Server -> Client:
  *     { "type": "peers",     "peers": [ { "id": "...", "username": "..." }, ... ] }
@@ -34,6 +36,8 @@ import java.util.concurrent.CopyOnWriteArraySet;
  *     { "type": "answer",    "from": "userId", "sdp": "..." }
  *     { "type": "ice",       "from": "userId", "candidate": "..." }
  *     { "type": "mute",      "peerId": "...", "muted": true/false }
+ *     { "type": "screen-start", "peerId": "...", "username": "..." }
+ *     { "type": "screen-stop",  "peerId": "..." }
  */
 @ServerEndpoint(value = "/ws/voice/{channelId}")
 public class VoiceSignalingEndpoint {
@@ -154,6 +158,24 @@ public class VoiceSignalingEndpoint {
                             .build()
                             .toString();
                     broadcastExcept(channelId, muteMsg, session);
+                }
+                case "screen-start" -> {
+                    String username = (String) session.getUserProperties().get("username");
+                    String screenStartMsg = Json.createObjectBuilder()
+                            .add("type", "screen-start")
+                            .add("peerId", userId)
+                            .add("username", username != null ? username : "unknown")
+                            .build()
+                            .toString();
+                    broadcastExcept(channelId, screenStartMsg, session);
+                }
+                case "screen-stop" -> {
+                    String screenStopMsg = Json.createObjectBuilder()
+                            .add("type", "screen-stop")
+                            .add("peerId", userId)
+                            .build()
+                            .toString();
+                    broadcastExcept(channelId, screenStopMsg, session);
                 }
                 default -> { /* ignore unknown types */ }
             }

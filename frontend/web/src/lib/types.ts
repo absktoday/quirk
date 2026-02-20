@@ -69,7 +69,16 @@ export interface VoicePeer {
 }
 
 export interface VoiceSignal {
-	type: 'peers' | 'peer-join' | 'peer-leave' | 'offer' | 'answer' | 'ice' | 'mute';
+	type:
+		| 'peers'
+		| 'peer-join'
+		| 'peer-leave'
+		| 'offer'
+		| 'answer'
+		| 'ice'
+		| 'mute'
+		| 'screen-start'
+		| 'screen-stop';
 	peers?: VoicePeer[];
 	peerId?: string;
 	username?: string;

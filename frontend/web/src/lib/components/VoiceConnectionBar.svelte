@@ -2,7 +2,15 @@
 	import { getVoiceState, leaveVoice, toggleMute, toggleDeafen } from '$lib/voice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { PhoneOff, Mic, MicOff, Headphones, HeadphoneOff, Radio } from '@lucide/svelte';
+	import {
+		PhoneOff,
+		Mic,
+		MicOff,
+		Headphones,
+		HeadphoneOff,
+		Radio,
+		ScreenShare
+	} from '@lucide/svelte';
 
 	const voice = getVoiceState();
 </script>
@@ -15,8 +23,16 @@
 					<Radio class="h-3 w-3 animate-pulse" />
 					<span class="text-[12px] font-bold tracking-tight uppercase">Voice Connected</span>
 				</div>
-				<div class="truncate text-[13px] text-muted-foreground">
-					{voice.currentChannel?.name}
+				<div class="flex items-center gap-2 truncate text-[13px] text-muted-foreground">
+					<span class="truncate">{voice.currentChannel?.name}</span>
+					{#if voice.streaming}
+						<span
+							class="flex items-center gap-1 rounded-full bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-500"
+						>
+							<ScreenShare class="h-2.5 w-2.5" />
+							Sharing
+						</span>
+					{/if}
 				</div>
 			</div>
 			<Tooltip.Provider>
