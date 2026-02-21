@@ -352,13 +352,7 @@
 				class="mb-5"
 			/>
 			<Dialog.Footer class="flex items-center justify-end gap-2 sm:justify-end">
-				<Button
-					variant="ghost"
-					onclick={() => (showCreateModal = false)}
-					class="text-muted-foreground hover:text-foreground"
-				>
-					Cancel
-				</Button>
+				<Button variant="outline" onclick={() => (showCreateModal = false)}>Cancel</Button>
 				<Button
 					type="submit"
 					disabled={creating || !newServerName.trim()}
