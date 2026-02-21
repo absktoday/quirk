@@ -313,6 +313,12 @@ export async function startScreenShare(includeAudio: boolean = true) {
 				cursor: 'always'
 			} as any,
 			audio: includeAudio
+				? {
+						autoGainControl: false,
+						echoCancellation: false,
+						noiseSuppression: false
+					}
+				: false
 		});
 	} catch (err: any) {
 		// User cancelled the picker
@@ -467,7 +473,10 @@ async function handleSignal(signal: VoiceSignal) {
 			break;
 		case 'offer':
 			if (signal.from && signal.sdp) {
-				const pc = await createPeerConnection(signal.from, false);
+				let pc = peerConnections.get(signal.from);
+				if (!pc) {
+					pc = await createPeerConnection(signal.from, false);
+				}
 				await pc.setRemoteDescription(
 					new RTCSessionDescription({ type: 'offer', sdp: signal.sdp })
 				);
