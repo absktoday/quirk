@@ -2,6 +2,7 @@ import type { Channel, VoiceSignal } from './types';
 import * as api from './api';
 import { getAuth } from './auth.svelte';
 import { playVoiceSound } from './audio';
+import type { DeepFilterNet3Core } from 'deepfilternet3-noise-filter';
 
 // --- Stream Quality Options ---
 
@@ -76,9 +77,13 @@ let watchingStream = $state(false);
 let streamHasAudio = $state(false);
 
 let ws: WebSocket | null = null;
+let originalLocalStream: MediaStream | null = null;
 let localStream: MediaStream | null = null;
 let localScreenStream: MediaStream | null = null;
 let peerConnections: Map<string, RTCPeerConnection> = new Map();
+
+let activeAudioContext: AudioContext | null = null;
+let activeDeepFilterProc: DeepFilterNet3Core | null = null;
 
 const ICE_SERVERS: RTCConfiguration = {
 	iceServers: [
@@ -157,21 +162,61 @@ export async function joinVoice(channel: Channel) {
 	currentChannel = channel;
 
 	try {
-		localStream = await navigator.mediaDevices.getUserMedia({
+		originalLocalStream = await navigator.mediaDevices.getUserMedia({
 			audio: {
-				noiseSuppression: true,
-				echoCancellation: true,
+				echoCancellation: false,
+				noiseSuppression: false,
 				autoGainControl: true,
-				sampleRate: 48000,
-				channelCount: 1
+				channelCount: { ideal: 1 },
+				sampleRate: { ideal: 48000 }
 			},
 			video: false
 		});
+		localStream = originalLocalStream;
 	} catch (err: any) {
 		error = 'Microphone access denied. Please allow microphone access and try again.';
 		connecting = false;
 		currentChannel = null;
 		return;
+	}
+
+	// Set up DeepFilterNet3 AI Audio Processing
+	try {
+		const { DeepFilterNet3Core } = await import('deepfilternet3-noise-filter');
+		const audioTrack = originalLocalStream.getAudioTracks()[0];
+		const settings = audioTrack.getSettings();
+		const actualSampleRate = settings.sampleRate || 48000;
+
+		const audioCtx = new window.AudioContext({ sampleRate: actualSampleRate });
+
+		const proc = new DeepFilterNet3Core({
+			sampleRate: audioCtx.sampleRate,
+			noiseReductionLevel: 80, // High noise gating, but avoids WASM panics at 100+
+			assetConfig: {
+				cdnUrl: 'https://cdn.laptrinhai.id.vn/deepfilternet3'
+			}
+		});
+
+		await proc.initialize();
+		const procNode = await proc.createAudioWorkletNode(audioCtx);
+
+		const source = audioCtx.createMediaStreamSource(originalLocalStream);
+		const destination = audioCtx.createMediaStreamDestination();
+
+		source.connect(procNode);
+		procNode.connect(destination);
+
+		// We replace the localStream with this new processed stream so peer connections use it
+		localStream = destination.stream;
+
+		// Save these so we can clean them up in leaveVoice
+		activeAudioContext = audioCtx;
+		activeDeepFilterProc = proc;
+	} catch (e) {
+		console.warn(
+			'Failed to initialize AI Noise Cancellation. Falling back to default WebRTC audio.',
+			e
+		);
 	}
 
 	try {
@@ -236,9 +281,22 @@ export function leaveVoice() {
 	peers.clear();
 	peers = new Map(peers);
 
+	if (originalLocalStream) {
+		for (const track of originalLocalStream.getTracks()) track.stop();
+		originalLocalStream = null;
+	}
 	if (localStream) {
 		for (const track of localStream.getTracks()) track.stop();
 		localStream = null;
+	}
+
+	if (activeDeepFilterProc) {
+		activeDeepFilterProc.destroy();
+		activeDeepFilterProc = null;
+	}
+	if (activeAudioContext) {
+		activeAudioContext.close();
+		activeAudioContext = null;
 	}
 
 	document.querySelectorAll('[id^="audio-"]').forEach((el) => el.remove());
@@ -268,7 +326,12 @@ export function leaveVoice() {
 
 export function toggleMute() {
 	muted = !muted;
-	if (localStream) {
+	if (originalLocalStream) {
+		for (const track of originalLocalStream.getAudioTracks()) {
+			track.enabled = !muted;
+		}
+	}
+	if (localStream && localStream !== originalLocalStream) {
 		for (const track of localStream.getAudioTracks()) {
 			track.enabled = !muted;
 		}
