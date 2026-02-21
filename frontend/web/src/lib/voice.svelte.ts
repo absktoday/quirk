@@ -612,28 +612,45 @@ async function createPeerConnection(
 
 	pc.ontrack = (event) => {
 		const track = event.track;
+		const stream = event.streams[0];
+
 		if (track.kind === 'video') {
 			// This is a screen share video stream from a peer
-			const stream = event.streams[0] || new MediaStream([track]);
-			screenStream = stream;
-			// screenPeerId / screenUsername should already be set via screen-start signal
+			screenStream = stream || new MediaStream([track]);
 		} else if (track.kind === 'audio') {
-			// Check if this audio belongs to a screen share stream (has video tracks too)
-			const stream = event.streams[0];
-			if (stream && stream.getVideoTracks().length > 0) {
-				// This is screen share audio — it'll play through the video element
-				// Just update the screenStream to include it
-				screenStream = stream;
+			// Determine if this audio belongs to the screen share or the microphone.
+			// 1. If the stream has a video track, it's definitely screen share.
+			// 2. If screenStream exists and matches this stream's ID, it's screen share.
+			const isScreenShareAudio =
+				(stream && stream.getVideoTracks().length > 0) ||
+				(screenStream && stream && screenStream.id === stream.id);
+
+			if (isScreenShareAudio) {
+				// This is screen share audio — it'll play through the video element.
+				// Ensure screenStream includes this audio track.
+				if (screenStream && !screenStream.getAudioTracks().includes(track)) {
+					screenStream.addTrack(track);
+				} else if (!screenStream) {
+					screenStream = stream || new MediaStream([track]);
+				}
 			} else {
-				// Regular voice audio
-				const audio = new Audio();
-				audio.srcObject = event.streams[0];
-				audio.autoplay = true;
-				audio.id = `audio-${peerId}`;
+				// Regular voice microphone audio
+				const audioId = `audio-${peerId}`;
+				let audio = document.getElementById(audioId) as HTMLAudioElement;
+
+				if (!audio) {
+					audio = new Audio();
+					audio.id = audioId;
+					audio.autoplay = true;
+					document.body.appendChild(audio);
+				}
+
+				// Ensure the stream is assigned
+				if (audio.srcObject !== stream) {
+					audio.srcObject = stream || new MediaStream([track]);
+				}
+
 				audio.muted = deafened;
-				const existingEl = document.getElementById(`audio-${peerId}`);
-				if (existingEl) existingEl.remove();
-				document.body.appendChild(audio);
 				audio.play().catch((e) => console.warn('Audio play blocked:', e));
 			}
 		}
