@@ -4,6 +4,8 @@ import io.absk.quirk.backend.entities.Channel;
 import io.absk.quirk.backend.entities.Server;
 import io.absk.quirk.backend.entities.ServerMember;
 import io.absk.quirk.backend.entities.User;
+import io.absk.quirk.backend.websocket.PresenceManager;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.PersistenceContext;
@@ -23,6 +25,9 @@ public class ServerResource {
 
     @PersistenceContext(unitName = "quirkPU")
     private EntityManager em;
+
+    @Inject
+    private PresenceManager presenceManager;
 
     // --- DTOs ---
 
@@ -74,7 +79,7 @@ public class ServerResource {
         public String joinedAt;
         public String status;
 
-        public static ServerMemberDTO from(ServerMember sm) {
+        public static ServerMemberDTO from(ServerMember sm, PresenceManager presenceManager) {
             ServerMemberDTO dto = new ServerMemberDTO();
             dto.id = sm.getUser().getId().toString();
             dto.username = sm.getUser().getUsername();
@@ -82,7 +87,7 @@ public class ServerResource {
             dto.avatarUrl = sm.getUser().getAvatarUrl();
             dto.role = sm.getRole().name();
             dto.joinedAt = sm.getJoinedAt().toString();
-            dto.status = sm.getUser().getStatus();
+            dto.status = presenceManager.getStatus(sm.getUser().getId());
             return dto;
         }
     }
@@ -278,7 +283,7 @@ public class ServerResource {
                 .setParameter("serverId", serverId)
                 .getResultList()
                 .stream()
-                .map(ServerMemberDTO::from)
+                .map(sm -> ServerMemberDTO.from(sm, presenceManager))
                 .toList();
 
         return Response.ok(members).build();

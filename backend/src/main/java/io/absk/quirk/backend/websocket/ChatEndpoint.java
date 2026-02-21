@@ -143,6 +143,7 @@ public class ChatEndpoint {
     @OnClose
     public void onClose(Session session) {
         String channelId = (String) session.getUserProperties().get("channelId");
+
         if (channelId != null) {
             Set<Session> sessions = channelSessions.get(channelId);
             if (sessions != null) {

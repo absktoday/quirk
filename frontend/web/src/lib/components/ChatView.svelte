@@ -2,6 +2,7 @@
 	import type { Channel, Message, WsMessage } from '$lib/types';
 	import * as api from '$lib/api';
 	import { getAuth } from '$lib/auth.svelte';
+	import { getPresence } from '$lib/presence.svelte';
 	import { onMount, tick } from 'svelte';
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { Input } from '$lib/components/ui/input';
@@ -23,6 +24,8 @@
 	let messagesViewport = $state<HTMLElement | null>(null);
 	let typingUsers = $state<Map<string, string>>(new Map());
 	let lastTypingSent = $state(0);
+
+	const presence = getPresence();
 
 	const typingDisplay = $derived(
 		typingUsers.size > 0
@@ -109,11 +112,10 @@
 					}
 					await tick();
 					scrollToBottom();
-				} else if (data.type === 'typing' && data.userId && data.username) {
-					if (data.userId !== auth.user?.id) {
-						const newMap = new Map(typingUsers);
-						newMap.set(data.userId, data.username);
-						typingUsers = newMap;
+				} else if (data.type === 'typing') {
+					if (data.userId && data.username && data.userId !== auth.user?.id) {
+						typingUsers.set(data.userId, data.username);
+						typingUsers = new Map(typingUsers);
 						// Auto-clear after 3 seconds
 						setTimeout(() => {
 							const updated = new Map(typingUsers);

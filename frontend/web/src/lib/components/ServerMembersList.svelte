@@ -4,6 +4,7 @@
 	import * as ScrollArea from '$lib/components/ui/scroll-area';
 	import * as ContextMenu from '$lib/components/ui/context-menu';
 	import * as api from '$lib/api';
+	import { getPresence } from '$lib/presence.svelte';
 
 	let {
 		members = [],
@@ -18,6 +19,8 @@
 	} = $props();
 
 	let kicking = $state<string | null>(null);
+
+	const presence = getPresence();
 
 	const isOwner = $derived(members.find((m) => m.id === currentUser.id)?.role === 'OWNER');
 
@@ -55,6 +58,7 @@
 							{title} — {list.length}
 						</h4>
 						{#each list as member (member.id)}
+							{@const currentStatus = presence.getStatus(member.id, member.status)}
 							<ContextMenu.Root>
 								<ContextMenu.Trigger>
 									<div
@@ -71,7 +75,7 @@
 											</Avatar.Root>
 											<!-- Status indicator -->
 											<div
-												class="absolute -right-0.5 -bottom-0.5 h-3.5 w-3.5 rounded-full border-2 border-background {member.status ===
+												class="absolute -right-0.5 -bottom-0.5 h-3.5 w-3.5 rounded-full border-2 border-background {currentStatus ===
 												'ONLINE'
 													? 'bg-green-500'
 													: 'bg-muted-foreground'}"

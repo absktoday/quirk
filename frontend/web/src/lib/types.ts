@@ -85,13 +85,14 @@ export interface Message {
 }
 
 export interface WsMessage {
-	type: 'message' | 'typing';
+	type: 'message' | 'typing' | 'presence';
 	id?: string;
 	author?: MessageAuthor;
 	content?: string;
 	createdAt?: string;
 	userId?: string;
 	username?: string;
+	status?: string;
 }
 
 export interface VoicePeer {

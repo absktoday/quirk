@@ -1,10 +1,47 @@
-import type { User } from './types';
+import type { User, WsMessage } from './types';
 import * as api from './api';
+import { presence } from './presence.svelte';
 
 // Reactive auth state using Svelte 5 runes
 let user = $state<User | null>(null);
 let token = $state<string | null>(null);
 let loading = $state(true);
+let gateway = $state<WebSocket | null>(null);
+
+function setupGateway() {
+	if (gateway || !token) return;
+
+	console.log('setupGateway: Connecting...');
+	const socket = api.connectGateway();
+	if (!socket) return;
+
+	gateway = socket;
+
+	socket.onmessage = (event) => {
+		try {
+			const data: WsMessage = JSON.parse(event.data);
+			if (data.type === 'presence' && data.userId && data.status) {
+				presence.updateStatus(data.userId, data.status);
+			}
+		} catch (e) {
+			console.error('Gateway message error:', e);
+		}
+	};
+
+	socket.onclose = () => {
+		console.log('Gateway closed');
+		gateway = null;
+		// Reconnect after 3 seconds if still logged in
+		if (token) {
+			setTimeout(setupGateway, 3000);
+		}
+	};
+
+	socket.onerror = (e) => {
+		console.error('Gateway error:', e);
+		socket.close();
+	};
+}
 
 export function getAuth() {
 	return {
@@ -36,6 +73,7 @@ export async function initAuth() {
 	try {
 		user = await api.getMe();
 		console.log('initAuth: user fetched successfully');
+		setupGateway();
 	} catch (e) {
 		console.error('initAuth: fetch user failed', e);
 		localStorage.removeItem('quirk_token');
@@ -69,6 +107,7 @@ export async function loginUser(email: string) {
 	localStorage.setItem('quirk_token', res.token);
 	token = res.token;
 	user = res.user;
+	setupGateway();
 }
 
 export async function initConditionalPasskeyLogin() {
@@ -106,6 +145,7 @@ export async function initConditionalPasskeyLogin() {
 		localStorage.setItem('quirk_token', res.token);
 		token = res.token;
 		user = res.user;
+		setupGateway();
 		console.log('initConditionalPasskeyLogin: Successfully logged in via Conditional UI!');
 		return true;
 	} catch (err: any) {
@@ -137,10 +177,15 @@ export async function registerUser(username: string, email: string) {
 	localStorage.setItem('quirk_token', res.token);
 	token = res.token;
 	user = res.user;
+	setupGateway();
 }
 
 export function logout() {
 	localStorage.removeItem('quirk_token');
+	if (gateway) {
+		gateway.close();
+		gateway = null;
+	}
 	token = null;
 	user = null;
 }

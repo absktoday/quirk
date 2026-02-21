@@ -18,7 +18,9 @@ function getApiBase(): string {
 }
 
 const API_BASE = getApiBase();
+const WS_BASE = API_BASE.replace(/^http/, 'ws').replace('/api', '/ws');
 console.log('API_BASE initialized:', API_BASE);
+console.log('WS_BASE initialized:', WS_BASE);
 
 function getToken(): string | null {
 	if (typeof window === 'undefined') return null;
@@ -335,13 +337,17 @@ export async function createDM(recipientId: string): Promise<Channel> {
 export function connectChat(channelId: string): WebSocket | null {
 	const token = getToken();
 	if (!token) return null;
-	const wsBase = API_BASE.replace(/^http/, 'ws').replace('/api', '');
-	return new WebSocket(`${wsBase}/ws/chat/${channelId}?token=${token}`);
+	return new WebSocket(`${WS_BASE}/chat/${channelId}?token=${token}`);
+}
+
+export function connectGateway(): WebSocket | null {
+	const token = getToken();
+	if (!token) return null;
+	return new WebSocket(`${WS_BASE}/gateway?token=${token}`);
 }
 
 export function connectVoice(channelId: string): WebSocket | null {
 	const token = getToken();
 	if (!token) return null;
-	const wsBase = API_BASE.replace(/^http/, 'ws').replace('/api', '');
-	return new WebSocket(`${wsBase}/ws/voice/${channelId}?token=${token}`);
+	return new WebSocket(`${WS_BASE}/voice/${channelId}?token=${token}`);
 }
