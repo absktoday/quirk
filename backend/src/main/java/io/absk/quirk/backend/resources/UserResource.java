@@ -3,6 +3,7 @@ package io.absk.quirk.backend.resources;
 import io.absk.quirk.backend.entities.User;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Context;
@@ -38,6 +39,11 @@ public class UserResource {
         }
     }
 
+    public static class UserProfileUpdateRequest {
+        public String displayName;
+        public String avatarUrl;
+    }
+
     @GET
     @Path("search")
     public Response searchUsers(@QueryParam("q") String query, @Context ContainerRequestContext ctx) {
@@ -60,5 +66,38 @@ public class UserResource {
                 .toList();
 
         return Response.ok(users).build();
+    }
+
+    @PUT
+    @Path("me")
+    @Transactional
+    public Response updateMyProfile(UserProfileUpdateRequest req, @Context ContainerRequestContext ctx) {
+        UUID userId = (UUID) ctx.getProperty("userId");
+        if (userId == null) {
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
+
+        User user = em.find(User.class, userId);
+        if (user == null) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        boolean updated = false;
+
+        if (req.displayName != null && !req.displayName.equals(user.getDisplayName())) {
+            user.setDisplayName(req.displayName);
+            updated = true;
+        }
+
+        if (req.avatarUrl != null && !req.avatarUrl.equals(user.getAvatarUrl())) {
+            user.setAvatarUrl(req.avatarUrl);
+            updated = true;
+        }
+
+        if (updated) {
+            em.persist(user); 
+        }
+
+        return Response.ok(UserSearchDTO.from(user)).build();
     }
 }

@@ -7,6 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ModeWatcher } from 'mode-watcher';
+	import { Toaster } from '$lib/components/ui/sonner';
 
 	let { children } = $props();
 
@@ -54,6 +55,7 @@
 	<title>Quirk</title>
 </svelte:head>
 
+<Toaster richColors />
 <ModeWatcher />
 
 {#if auth.loading}

@@ -10,6 +10,7 @@
 	import { ScrollArea } from '$lib/components/ui/scroll-area';
 	import { Button } from '$lib/components/ui/button';
 	import { Plus, UserPlus, MessageSquare } from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
 
 	let {
 		servers,
@@ -92,7 +93,9 @@
 			await api.leaveServer(serverId);
 			if (onServerLeft) onServerLeft();
 		} catch (err: any) {
-			alert(err.message || 'Failed to leave server');
+			toast.error('Failed to leave server', {
+				description: err.message || 'An unknown error occurred.'
+			});
 		}
 	}
 
@@ -155,7 +158,9 @@
 			sentInvites = new Set(sentInvites);
 		} catch (err) {
 			console.error('Failed to send direct invite', err);
-			alert('Failed to send invite.');
+			toast.error('Failed to send invite', {
+				description: 'Something went wrong while trying to send the invite.'
+			});
 		} finally {
 			sendingInviteTo = null;
 		}

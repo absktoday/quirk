@@ -256,6 +256,18 @@ export async function sendMessage(channelId: string, content: string): Promise<M
 
 // --- Friends ---
 
+export async function updateMe(data: {
+	displayName?: string;
+	avatarUrl?: string;
+}): Promise<import('./types').UserSearchResult> {
+	const res = await fetchWithTimeout(`${API_BASE}/users/me`, {
+		method: 'PUT',
+		headers: authHeaders(),
+		body: JSON.stringify(data)
+	});
+	return handleResponse<import('./types').UserSearchResult>(res);
+}
+
 export async function getFriends(): Promise<import('./types').Friendship[]> {
 	const res = await fetchWithTimeout(`${API_BASE}/friends`, { headers: authHeaders() });
 	return handleResponse<import('./types').Friendship[]>(res);
