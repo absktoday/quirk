@@ -22,6 +22,24 @@ export interface Server {
 	createdAt: string;
 }
 
+export interface ServerMember {
+	id: string; // user id
+	username: string;
+	displayName: string;
+	avatarUrl: string | null;
+	role: 'OWNER' | 'ADMIN' | 'MEMBER';
+	joinedAt: string;
+	status: string;
+}
+
+export interface UserSearchResult {
+	id: string;
+	username: string;
+	displayName: string;
+	avatarUrl: string | null;
+	status: string;
+}
+
 export interface ServerListItem {
 	id: string;
 	name: string;

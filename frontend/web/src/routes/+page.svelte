@@ -7,8 +7,9 @@
 	import UserBar from '$lib/components/UserBar.svelte';
 	import FriendsView from '$lib/components/FriendsView.svelte';
 	import DMSidebar from '$lib/components/DMSidebar.svelte';
+	import ServerMembersList from '$lib/components/ServerMembersList.svelte';
 	import * as api from '$lib/api';
-	import type { ServerListItem, Server, Channel } from '$lib/types';
+	import type { ServerListItem, Server, Channel, ServerMember, User } from '$lib/types';
 	import { onMount } from 'svelte';
 	import { Loader2 } from '@lucide/svelte';
 
@@ -19,8 +20,15 @@
 	let dms = $state<Channel[]>([]);
 	let selectedChannel = $state<Channel | null>(null);
 	let loadingServers = $state(true);
+	let currentUser = $state<User | null>(null);
+	let serverMembers = $state<ServerMember[]>([]);
 
 	onMount(async () => {
+		try {
+			currentUser = await api.getMe();
+		} catch (err) {
+			console.error('Failed to load current user:', err);
+		}
 		await loadServers();
 	});
 
@@ -60,14 +68,16 @@
 		}
 
 		try {
-			const [serverData, serverChannels] = await Promise.all([
+			const [serverData, serverChannels, members] = await Promise.all([
 				api.getServer(serverId),
-				api.getChannels(serverId)
+				api.getChannels(serverId),
+				api.getServerMembers(serverId)
 			]);
 
 			console.log('Server data & channels loaded');
 			selectedServer = serverData;
 			channels = serverChannels;
+			serverMembers = members;
 
 			// Auto-select first text channel if none selected
 			if (channels.length > 0) {
@@ -110,6 +120,11 @@
 			channels = await api.getChannels(selectedServerId);
 		}
 	}
+
+	async function handleServerLeft() {
+		await selectServer(null);
+		await loadServers();
+	}
 </script>
 
 <div class="flex h-screen overflow-hidden bg-background text-foreground">
@@ -120,6 +135,7 @@
 		onSelectServer={selectServer}
 		onServerCreated={handleServerCreated}
 		onServerJoined={handleServerJoined}
+		onServerLeft={handleServerLeft}
 	/>
 
 	<!-- Channel sidebar -->
@@ -149,40 +165,57 @@
 
 	<!-- Main content -->
 	<div class="flex min-w-0 flex-1 flex-col">
-		{#if selectedServer}
-			{#if selectedChannel}
-				{#if selectedChannel.type === 'TEXT'}
-					<ChatView channel={selectedChannel} />
-				{:else}
-					<VoiceView channel={selectedChannel} />
+		<div class="flex flex-1 overflow-hidden">
+			<!-- Main Chat/Voice Area -->
+			<div class="flex flex-1 flex-col overflow-hidden">
+				{#if selectedServer}
+					{#if selectedChannel}
+						{#if selectedChannel.type === 'TEXT'}
+							<ChatView channel={selectedChannel} />
+						{:else}
+							<VoiceView channel={selectedChannel} />
+						{/if}
+					{:else}
+						<div class="flex flex-1 items-center justify-center text-muted-foreground">
+							Select a channel to start chatting
+						</div>
+					{/if}
+				{:else if !loadingServers}
+					<!-- Home / DMs View -->
+					{#if selectedChannel && selectedChannel.type === 'DM'}
+						<ChatView channel={selectedChannel} />
+					{:else}
+						<FriendsView onStartDM={handleStartDM} />
+					{/if}
+				{:else if loadingServers}
+					<div class="flex flex-1 items-center justify-center">
+						<Loader2 class="h-8 w-8 animate-spin text-primary" />
+					</div>
+				{:else if servers.length === 0}
+					<div class="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+						<div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/20">
+							<span class="text-4xl">🚀</span>
+						</div>
+						<h2 class="text-2xl font-bold text-foreground">Welcome to Quirk!</h2>
+						<p class="max-w-md text-muted-foreground">
+							Create your first server or join one with an invite code using the buttons on the left
+							sidebar.
+						</p>
+					</div>
 				{/if}
-			{:else}
-				<div class="flex flex-1 items-center justify-center text-muted-foreground">
-					Select a channel to start chatting
-				</div>
-			{/if}
-		{:else if !loadingServers}
-			<!-- Home / DMs View -->
-			{#if selectedChannel && selectedChannel.type === 'DM'}
-				<ChatView channel={selectedChannel} />
-			{:else}
-				<FriendsView onStartDM={handleStartDM} />
-			{/if}
-		{:else if loadingServers}
-			<div class="flex flex-1 items-center justify-center">
-				<Loader2 class="h-8 w-8 animate-spin text-primary" />
 			</div>
-		{:else if servers.length === 0}
-			<div class="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-				<div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/20">
-					<span class="text-4xl">🚀</span>
-				</div>
-				<h2 class="text-2xl font-bold text-foreground">Welcome to Quirk!</h2>
-				<p class="max-w-md text-muted-foreground">
-					Create your first server or join one with an invite code using the buttons on the left
-					sidebar.
-				</p>
-			</div>
-		{/if}
+
+			<!-- Right Sidebar: Server Members -->
+			{#if selectedServer && currentUser}
+				<ServerMembersList
+					members={serverMembers}
+					serverId={selectedServer.id}
+					{currentUser}
+					onMemberKicked={(kickedId) => {
+						serverMembers = serverMembers.filter((m) => m.id !== kickedId);
+					}}
+				/>
+			{/if}
+		</div>
 	</div>
 </div>

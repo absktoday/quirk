@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Friendship, Channel } from '$lib/types';
+	import type { Friendship, Channel, UserSearchResult } from '$lib/types';
 	import * as api from '$lib/api';
 	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -20,7 +20,18 @@
 
 	let addFriendUsername = $state('');
 	let addFriendStatus = $state<{ type: 'error' | 'success'; message: string } | null>(null);
-	let adding = $state(false);
+	let adding = $state<string | false>(false);
+
+	let searchResults = $state<UserSearchResult[]>([]);
+	let isSearching = $state(false);
+	let searchTimeout: ReturnType<typeof setTimeout>;
+
+	// Check if a user is already a friend or pending
+	const getFriendStatus = $derived((userId: string) => {
+		const f = friends.find((f) => f.userId === userId || f.addresseeId === userId);
+		if (!f) return 'NONE';
+		return f.status; // 'PENDING' | 'ACCEPTED'
+	});
 
 	onMount(async () => {
 		await loadFriends();
@@ -37,19 +48,56 @@
 		}
 	}
 
-	async function handleAddFriend() {
-		if (!addFriendUsername.trim()) return;
-		adding = true;
+	async function handleAddSearchFriend(username: string, userId: string) {
+		adding = userId;
 		addFriendStatus = null;
 		try {
-			await api.sendFriendRequest(addFriendUsername.trim());
+			await api.sendFriendRequest(username);
 			addFriendStatus = { type: 'success', message: 'Friend request sent!' };
-			addFriendUsername = '';
 			await loadFriends();
 		} catch (err: any) {
 			addFriendStatus = { type: 'error', message: err.message || 'Failed to send request' };
 		}
 		adding = false;
+	}
+
+	async function handleAddFriend() {
+		if (!addFriendUsername.trim()) return;
+		adding = 'submit';
+		addFriendStatus = null;
+		try {
+			await api.sendFriendRequest(addFriendUsername.trim());
+			addFriendStatus = { type: 'success', message: 'Friend request sent!' };
+			addFriendUsername = '';
+			searchResults = [];
+			await loadFriends();
+		} catch (err: any) {
+			addFriendStatus = { type: 'error', message: err.message || 'Failed to send request' };
+		}
+		adding = false;
+	}
+
+	function handleSearchInput() {
+		addFriendStatus = null;
+		clearTimeout(searchTimeout);
+
+		if (addFriendUsername.trim().length < 2) {
+			searchResults = [];
+			isSearching = false;
+			return;
+		}
+
+		isSearching = true;
+		searchTimeout = setTimeout(async () => {
+			try {
+				searchResults = await api.searchUsers(addFriendUsername);
+			} catch (err) {
+				console.error('Search failed', err);
+				searchResults = [];
+			} finally {
+				isSearching = false;
+			}
+		}, 300); // 300ms debounce
 	}
 
 	async function handleAccept(friendshipId: string) {
@@ -137,7 +185,7 @@
 				<h3 class="text-lg font-semibold tracking-wider text-foreground uppercase">Add Friend</h3>
 				<p class="text-sm text-muted-foreground">You can add a friend with their Quirk username.</p>
 				<form
-					class="flex gap-2"
+					class="relative flex gap-2"
 					onsubmit={(e) => {
 						e.preventDefault();
 						handleAddFriend();
@@ -146,12 +194,13 @@
 					<Input
 						type="text"
 						bind:value={addFriendUsername}
-						placeholder="You can add a friend with their username"
+						oninput={handleSearchInput}
+						placeholder="Search for a user by their tag or username"
 						class="flex-1 bg-secondary/50"
-						disabled={adding}
+						disabled={!!adding}
 					/>
-					<Button type="submit" disabled={adding || !addFriendUsername.trim()}>
-						{adding ? 'Sending...' : 'Send Friend Request'}
+					<Button type="submit" disabled={!!adding || !addFriendUsername.trim()}>
+						{adding === 'submit' ? 'Sending...' : 'Send Friend Request'}
 					</Button>
 				</form>
 				{#if addFriendStatus}
@@ -162,6 +211,71 @@
 					>
 						{addFriendStatus.message}
 					</p>
+				{/if}
+
+				{#if isSearching}
+					<div class="flex items-center gap-2 px-2 py-4 text-sm text-muted-foreground">
+						<Loader2 class="h-4 w-4 animate-spin" />
+						Searching...
+					</div>
+				{:else if searchResults.length > 0}
+					<div
+						class="mt-4 flex flex-col gap-2 rounded-lg border border-border/50 bg-secondary/10 p-2"
+					>
+						<h4 class="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+							Search Results
+						</h4>
+						<ul class="flex flex-col gap-1">
+							{#each searchResults as user}
+								{@const status = getFriendStatus(user.id)}
+								<li
+									class="flex items-center justify-between rounded-md p-2 transition-colors hover:bg-secondary/50"
+								>
+									<div class="flex items-center gap-3">
+										<Avatar.Root class="h-8 w-8">
+											{#if user.avatarUrl}
+												<Avatar.Image src={user.avatarUrl} alt={user.displayName} />
+											{/if}
+											<Avatar.Fallback class="text-xs"
+												>{user.displayName.substring(0, 2).toUpperCase()}</Avatar.Fallback
+											>
+										</Avatar.Root>
+										<div class="flex flex-col">
+											<span class="text-sm font-semibold text-foreground">{user.displayName}</span>
+											<span class="text-xs text-muted-foreground">{user.username}</span>
+										</div>
+									</div>
+									<div>
+										{#if status === 'ACCEPTED'}
+											<span
+												class="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-muted-foreground"
+												>Friends</span
+											>
+										{:else if status === 'PENDING'}
+											<span
+												class="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-muted-foreground"
+												>Pending</span
+											>
+										{:else}
+											<Button
+												variant="secondary"
+												size="sm"
+												disabled={!!adding}
+												class="h-7 text-xs"
+												onclick={() => handleAddSearchFriend(user.username, user.id)}
+											>
+												{adding === user.id ? 'Sending...' : 'Add Friend'}
+											</Button>
+										{/if}
+									</div>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{:else if addFriendUsername.trim().length >= 2 && !isSearching && searchResults.length === 0}
+					<div class="px-2 py-4 text-sm text-muted-foreground">
+						No users found matching "{addFriendUsername}".
+					</div>
 				{/if}
 			</div>
 		{:else if activeTab === 'PENDING'}

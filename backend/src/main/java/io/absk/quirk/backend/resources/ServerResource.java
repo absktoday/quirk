@@ -61,7 +61,28 @@ public class ServerResource {
             ServerListDTO dto = new ServerListDTO();
             dto.id = s.getId().toString();
             dto.name = s.getName();
-            dto.iconUrl = s.getIconUrl();
+            return dto;
+        }
+    }
+
+    public static class ServerMemberDTO {
+        public String id; // user id
+        public String username;
+        public String displayName;
+        public String avatarUrl;
+        public String role;
+        public String joinedAt;
+        public String status;
+
+        public static ServerMemberDTO from(ServerMember sm) {
+            ServerMemberDTO dto = new ServerMemberDTO();
+            dto.id = sm.getUser().getId().toString();
+            dto.username = sm.getUser().getUsername();
+            dto.displayName = sm.getUser().getDisplayName() != null ? sm.getUser().getDisplayName() : sm.getUser().getUsername();
+            dto.avatarUrl = sm.getUser().getAvatarUrl();
+            dto.role = sm.getRole().name();
+            dto.joinedAt = sm.getJoinedAt().toString();
+            dto.status = sm.getUser().getStatus();
             return dto;
         }
     }
@@ -210,5 +231,107 @@ public class ServerResource {
                 .setParameter("userId", userId)
                 .getSingleResult();
         return count > 0;
+    }
+
+    /**
+     * Get all members of a server.
+     */
+    @GET
+    @Path("{serverId}/members")
+    public Response getServerMembers(@PathParam("serverId") UUID serverId, @Context ContainerRequestContext ctx) {
+        UUID userId = (UUID) ctx.getProperty("userId");
+
+        if (!isMember(serverId, userId)) {
+            return Response.status(Response.Status.FORBIDDEN)
+                    .entity("{\"error\":\"You are not a member of this server\"}")
+                    .build();
+        }
+
+        List<ServerMemberDTO> members = em.createQuery(
+                "SELECT sm FROM ServerMember sm JOIN FETCH sm.user WHERE sm.server.id = :serverId ORDER BY sm.role ASC, sm.user.username ASC", ServerMember.class)
+                .setParameter("serverId", serverId)
+                .getResultList()
+                .stream()
+                .map(ServerMemberDTO::from)
+                .toList();
+
+        return Response.ok(members).build();
+    }
+
+    /**
+     * Leave a server. Owner cannot leave without deleting/transferring (thows 400).
+     */
+    @DELETE
+    @Path("{serverId}/members/me")
+    @Transactional
+    public Response leaveServer(@PathParam("serverId") UUID serverId, @Context ContainerRequestContext ctx) {
+        UUID userId = (UUID) ctx.getProperty("userId");
+
+        ServerMember member;
+        try {
+            member = em.createQuery(
+                    "SELECT sm FROM ServerMember sm WHERE sm.server.id = :serverId AND sm.user.id = :userId", ServerMember.class)
+                    .setParameter("serverId", serverId)
+                    .setParameter("userId", userId)
+                    .getSingleResult();
+        } catch (NoResultException e) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        if (member.getRole() == ServerMember.Role.OWNER) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"Server owner cannot leave the server. You must transfer ownership or delete the server.\"}")
+                    .build();
+        }
+
+        em.remove(member);
+        return Response.noContent().build();
+    }
+
+    /**
+     * Kick a user from a server. Only the Owner can do this.
+     */
+    @DELETE
+    @Path("{serverId}/members/{targetId}")
+    @Transactional
+    public Response kickMember(@PathParam("serverId") UUID serverId, @PathParam("targetId") UUID targetId, @Context ContainerRequestContext ctx) {
+        UUID userId = (UUID) ctx.getProperty("userId");
+
+        ServerMember requester;
+        try {
+            requester = em.createQuery(
+                    "SELECT sm FROM ServerMember sm WHERE sm.server.id = :serverId AND sm.user.id = :userId", ServerMember.class)
+                    .setParameter("serverId", serverId)
+                    .setParameter("userId", userId)
+                    .getSingleResult();
+        } catch (NoResultException e) {
+            return Response.status(Response.Status.FORBIDDEN).build();
+        }
+
+        if (requester.getRole() != ServerMember.Role.OWNER) {
+            return Response.status(Response.Status.FORBIDDEN)
+                    .entity("{\"error\":\"Only the server owner can kick members.\"}")
+                    .build();
+        }
+
+        if (userId.equals(targetId)) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"You cannot kick yourself. Use the leave server option.\"}")
+                    .build();
+        }
+
+        ServerMember targetMember;
+        try {
+            targetMember = em.createQuery(
+                    "SELECT sm FROM ServerMember sm WHERE sm.server.id = :serverId AND sm.user.id = :targetId", ServerMember.class)
+                    .setParameter("serverId", serverId)
+                    .setParameter("targetId", targetId)
+                    .getSingleResult();
+        } catch (NoResultException e) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        em.remove(targetMember);
+        return Response.noContent().build();
     }
 }

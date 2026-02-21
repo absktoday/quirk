@@ -146,6 +146,37 @@ export async function joinServer(inviteCode: string): Promise<Server> {
 	return handleResponse<Server>(res);
 }
 
+export async function getServerMembers(
+	serverId: string
+): Promise<import('./types').ServerMember[]> {
+	const res = await fetchWithTimeout(`${API_BASE}/servers/${serverId}/members`, {
+		headers: authHeaders()
+	});
+	return handleResponse<import('./types').ServerMember[]>(res);
+}
+
+export async function leaveServer(serverId: string): Promise<void> {
+	const res = await fetchWithTimeout(`${API_BASE}/servers/${serverId}/members/me`, {
+		method: 'DELETE',
+		headers: authHeaders()
+	});
+	if (res.status !== 204 && !res.ok) {
+		const body = await res.json().catch(() => ({ error: 'Request failed' }));
+		throw new Error(body.error || `HTTP ${res.status}`);
+	}
+}
+
+export async function kickServerMember(serverId: string, userId: string): Promise<void> {
+	const res = await fetchWithTimeout(`${API_BASE}/servers/${serverId}/members/${userId}`, {
+		method: 'DELETE',
+		headers: authHeaders()
+	});
+	if (res.status !== 204 && !res.ok) {
+		const body = await res.json().catch(() => ({ error: 'Request failed' }));
+		throw new Error(body.error || `HTTP ${res.status}`);
+	}
+}
+
 // --- Channels ---
 
 export async function getChannels(serverId: string): Promise<Channel[]> {
@@ -251,6 +282,17 @@ export async function removeFriend(friendshipId: string): Promise<void> {
 		const body = await res.json().catch(() => ({ error: 'Request failed' }));
 		throw new Error(body.error || `HTTP ${res.status}`);
 	}
+}
+
+// --- Users ---
+
+export async function searchUsers(query: string): Promise<import('./types').UserSearchResult[]> {
+	if (!query || query.trim().length < 2) return [];
+	const res = await fetchWithTimeout(
+		`${API_BASE}/users/search?q=${encodeURIComponent(query.trim())}`,
+		{ headers: authHeaders() }
+	);
+	return handleResponse<import('./types').UserSearchResult[]>(res);
 }
 
 // --- Direct Messages ---
