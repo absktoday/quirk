@@ -138,6 +138,13 @@ export async function getServer(serverId: string): Promise<Server> {
 	return handleResponse<Server>(res);
 }
 
+export async function getServerByInviteCode(inviteCode: string): Promise<import('./types').Server> {
+	const res = await fetchWithTimeout(`${API_BASE}/servers/invite/${inviteCode}`, {
+		headers: authHeaders()
+	});
+	return handleResponse<import('./types').Server>(res);
+}
+
 export async function joinServer(inviteCode: string): Promise<Server> {
 	const res = await fetchWithTimeout(`${API_BASE}/servers/join/${inviteCode}`, {
 		method: 'POST',

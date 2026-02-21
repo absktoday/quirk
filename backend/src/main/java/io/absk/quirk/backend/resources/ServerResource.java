@@ -188,6 +188,32 @@ public class ServerResource {
     }
 
     /**
+     * Get basic info about a server via invite code (preview).
+     */
+    @GET
+    @Path("invite/{inviteCode}")
+    public Response getServerByInviteCode(@PathParam("inviteCode") String inviteCode, @Context ContainerRequestContext ctx) {
+        Server server;
+        try {
+            server = em.createQuery("SELECT s FROM Server s WHERE s.inviteCode = :code", Server.class)
+                    .setParameter("code", inviteCode)
+                    .getSingleResult();
+        } catch (NoResultException e) {
+            return Response.status(Response.Status.NOT_FOUND)
+                    .entity("{\"error\":\"Invalid invite code\"}")
+                    .build();
+        }
+
+        int memberCount = em.createQuery(
+                "SELECT COUNT(sm) FROM ServerMember sm WHERE sm.server.id = :serverId", Long.class)
+                .setParameter("serverId", server.getId())
+                .getSingleResult()
+                .intValue();
+
+        return Response.ok(ServerDTO.from(server, memberCount)).build();
+    }
+
+    /**
      * Join a server via invite code.
      */
     @POST

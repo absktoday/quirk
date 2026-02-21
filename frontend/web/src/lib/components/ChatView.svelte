@@ -8,6 +8,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Hash, SendHorizontal, Loader2 } from '@lucide/svelte';
+	import ServerInviteCard from './ServerInviteCard.svelte';
 
 	let { channel }: { channel: Channel } = $props();
 
@@ -210,6 +211,31 @@
 		const timeDiff = new Date(curr.createdAt).getTime() - new Date(prev.createdAt).getTime();
 		return timeDiff < 5 * 60 * 1000; // 5 minutes
 	}
+
+	type MessagePart =
+		| { type: 'text'; content: string }
+		| { type: 'invite'; code: string; url: string };
+
+	function parseContent(text: string): MessagePart[] {
+		const regex = /(?:https?:\/\/[^/]+)?\/join\/(\w+)/g;
+		const parts: MessagePart[] = [];
+		let lastIndex = 0;
+		let match;
+
+		while ((match = regex.exec(text)) !== null) {
+			if (match.index > lastIndex) {
+				parts.push({ type: 'text', content: text.slice(lastIndex, match.index) });
+			}
+			parts.push({ type: 'invite', code: match[1] || '', url: match[0] });
+			lastIndex = regex.lastIndex;
+		}
+
+		if (lastIndex < text.length) {
+			parts.push({ type: 'text', content: text.slice(lastIndex) });
+		}
+
+		return parts.length ? parts : [{ type: 'text', content: text }];
+	}
 </script>
 
 <div class="flex flex-1 flex-col overflow-hidden">
@@ -282,11 +308,25 @@
 								<span class="text-[11px] text-muted-foreground">{formatTime(msg.createdAt)}</span>
 							</div>
 						{/if}
-						<p
+						<div
 							class="text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-foreground/90"
 						>
-							{msg.content}
-						</p>
+							{#each parseContent(msg.content) as part}
+								{#if part.type === 'text'}
+									{part.content}
+								{:else if part.type === 'invite'}
+									<div class="mt-1 mb-1">
+										<a
+											href="/join/{part.code}"
+											class="mb-1 inline-block break-all text-blue-500 hover:underline"
+										>
+											{part.url}
+										</a>
+										<ServerInviteCard inviteCode={part.code} />
+									</div>
+								{/if}
+							{/each}
+						</div>
 					</div>
 				</div>
 			{/each}
