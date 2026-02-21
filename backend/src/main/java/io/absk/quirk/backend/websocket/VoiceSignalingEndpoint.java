@@ -71,6 +71,9 @@ public class VoiceSignalingEndpoint {
             username = "unknown";
         }
 
+        session.setMaxTextMessageBufferSize(1048576);
+        session.setMaxBinaryMessageBufferSize(1048576);
+
         session.getUserProperties().put("userId", userId);
         session.getUserProperties().put("username", username);
         session.getUserProperties().put("channelId", channelId);
