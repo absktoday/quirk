@@ -9,16 +9,21 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Hash, Volume2, Plus, UserPlus, Trash2, Pencil } from '@lucide/svelte';
 	import { getAuth } from '$lib/auth.svelte';
+	import { presence } from '$lib/presence.svelte';
+	import { joinVoice } from '$lib/voice.svelte';
+	import type { ServerMember } from '$lib/types';
 
 	let {
 		server,
 		channels,
+		serverMembers,
 		selectedChannel,
 		onSelectChannel,
 		onChannelCreated
 	}: {
 		server: Server;
 		channels: Channel[];
+		serverMembers: ServerMember[];
 		selectedChannel: Channel | null;
 		onSelectChannel: (ch: Channel) => void;
 		onChannelCreated: () => void;
@@ -207,7 +212,10 @@
 							<div class="group relative flex w-full items-center pr-1">
 								<Button
 									variant="ghost"
-									onclick={() => onSelectChannel(channel)}
+									onclick={() => {
+										joinVoice(channel);
+										onSelectChannel(channel);
+									}}
 									class="flex-1 justify-start gap-2 rounded-md px-2 py-1.5 transition
 										{isSelected ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}"
 								>
@@ -242,6 +250,37 @@
 							</ContextMenu.Content>
 						{/if}
 					</ContextMenu.Root>
+
+					<!-- Voice Channel Participants -->
+					{@const participants = serverMembers.filter(
+						(m) => presence.getVoiceChannel(m.id) === channel.id
+					)}
+					{#if participants.length > 0}
+						<div class="flex flex-col gap-1 pt-1 pr-2 pb-2 pl-6">
+							{#each participants as participant}
+								<div
+									class="flex items-center gap-2 rounded-md px-2 py-1 transition hover:bg-white/5"
+								>
+									{#if participant.avatarUrl}
+										<img
+											src={participant.avatarUrl}
+											alt={participant.username}
+											class="h-5 w-5 rounded-full object-cover"
+										/>
+									{:else}
+										<div
+											class="flex h-5 w-5 items-center justify-center rounded-full bg-primary/20 text-[10px] font-bold text-primary"
+										>
+											{participant.username.charAt(0).toUpperCase()}
+										</div>
+									{/if}
+									<span class="truncate text-xs text-muted-foreground"
+										>{participant.displayName || participant.username}</span
+									>
+								</div>
+							{/each}
+						</div>
+					{/if}
 				{/each}
 			</div>
 		</div>

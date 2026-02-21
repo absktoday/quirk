@@ -79,6 +79,14 @@
 			channels = serverChannels;
 			serverMembers = members;
 
+			// Populate initial presence and voice channel states
+			for (const m of members) {
+				import('$lib/presence.svelte').then(({ presence }) => {
+					presence.updateStatus(m.id, m.status);
+					presence.updateVoiceChannel(m.id, m.voiceChannelId || null);
+				});
+			}
+
 			// Auto-select first text channel if none selected
 			if (channels.length > 0) {
 				const firstText = channels.find((c) => c.type === 'TEXT');
@@ -146,6 +154,7 @@
 			<ChannelSidebar
 				server={selectedServer}
 				{channels}
+				{serverMembers}
 				{selectedChannel}
 				onSelectChannel={selectChannel}
 				onChannelCreated={handleChannelCreated}

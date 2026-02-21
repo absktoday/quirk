@@ -71,4 +71,24 @@ public class GatewayEndpoint {
             }
         }
     }
+
+    public void broadcastVoicePresence(String userId, String channelId) {
+        var builder = Json.createObjectBuilder()
+                .add("type", "voice-presence")
+                .add("userId", userId);
+        
+        if (channelId != null) {
+            builder.add("channelId", channelId);
+        } else {
+            builder.addNull("channelId");
+        }
+        
+        String msg = builder.build().toString();
+
+        for (Session s : presenceManager.getAllSessions()) {
+            if (s.isOpen()) {
+                s.getAsyncRemote().sendText(msg);
+            }
+        }
+    }
 }

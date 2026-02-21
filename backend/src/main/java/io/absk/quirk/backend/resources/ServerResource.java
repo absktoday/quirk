@@ -78,6 +78,7 @@ public class ServerResource {
         public String role;
         public String joinedAt;
         public String status;
+        public String voiceChannelId;
 
         public static ServerMemberDTO from(ServerMember sm, PresenceManager presenceManager) {
             ServerMemberDTO dto = new ServerMemberDTO();
@@ -88,6 +89,7 @@ public class ServerResource {
             dto.role = sm.getRole().name();
             dto.joinedAt = sm.getJoinedAt().toString();
             dto.status = presenceManager.getStatus(sm.getUser().getId());
+            dto.voiceChannelId = presenceManager.getVoiceChannel(sm.getUser().getId());
             return dto;
         }
     }

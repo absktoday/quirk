@@ -14,6 +14,9 @@ public class PresenceManager {
     // userId -> set of active sessions
     private final Map<UUID, Set<Session>> userSessions = new ConcurrentHashMap<>();
 
+    // userId -> voiceChannelId
+    private final Map<UUID, String> voiceChannels = new ConcurrentHashMap<>();
+
     /**
      * Records a new session for a user.
      * @return true if this is the user's first session (they just went ONLINE).
@@ -53,5 +56,17 @@ public class PresenceManager {
         Set<Session> all = new CopyOnWriteArraySet<>();
         userSessions.values().forEach(all::addAll);
         return all;
+    }
+
+    public void setVoiceChannel(UUID userId, String channelId) {
+        if (channelId == null) {
+            voiceChannels.remove(userId);
+        } else {
+            voiceChannels.put(userId, channelId);
+        }
+    }
+
+    public String getVoiceChannel(UUID userId) {
+        return voiceChannels.get(userId);
     }
 }

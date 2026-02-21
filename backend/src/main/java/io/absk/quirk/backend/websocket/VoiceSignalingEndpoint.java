@@ -51,6 +51,12 @@ public class VoiceSignalingEndpoint {
     @Inject
     private JwtUtil jwtUtil;
 
+    @Inject
+    private PresenceManager presenceManager;
+
+    @Inject
+    private GatewayEndpoint gatewayEndpoint;
+
     @OnOpen
     public void onOpen(Session session, @PathParam("channelId") String channelId) {
         String token = session.getRequestParameterMap()
@@ -124,6 +130,10 @@ public class VoiceSignalingEndpoint {
                 .build()
                 .toString();
         broadcastExcept(channelId, joinMsg, session);
+
+        // Update global presence manager and broadcast
+        presenceManager.setVoiceChannel(UUID.fromString(userId), channelId);
+        gatewayEndpoint.broadcastVoicePresence(userId, channelId);
     }
 
     @OnMessage
@@ -251,6 +261,10 @@ public class VoiceSignalingEndpoint {
                         .build()
                         .toString();
                 broadcast(channelId, leaveMsg);
+                
+                // Clear global presence and broadcast
+                presenceManager.setVoiceChannel(UUID.fromString(userId), null);
+                gatewayEndpoint.broadcastVoicePresence(userId, null);
             }
         }
     }

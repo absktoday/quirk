@@ -22,6 +22,8 @@ function setupGateway() {
 			const data: WsMessage = JSON.parse(event.data);
 			if (data.type === 'presence' && data.userId && data.status) {
 				presence.updateStatus(data.userId, data.status);
+			} else if (data.type === 'voice-presence' && data.userId) {
+				presence.updateVoiceChannel(data.userId, data.channelId || null);
 			}
 		} catch (e) {
 			console.error('Gateway message error:', e);

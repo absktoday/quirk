@@ -30,6 +30,7 @@ export interface ServerMember {
 	role: 'OWNER' | 'ADMIN' | 'MEMBER';
 	joinedAt: string;
 	status: string;
+	voiceChannelId?: string | null;
 }
 
 export interface UserSearchResult {
@@ -85,7 +86,7 @@ export interface Message {
 }
 
 export interface WsMessage {
-	type: 'message' | 'typing' | 'presence';
+	type: 'message' | 'typing' | 'presence' | 'voice-presence';
 	id?: string;
 	author?: MessageAuthor;
 	content?: string;
@@ -93,6 +94,7 @@ export interface WsMessage {
 	userId?: string;
 	username?: string;
 	status?: string;
+	channelId?: string | null;
 }
 
 export interface VoicePeer {
