@@ -157,7 +157,16 @@ export async function joinVoice(channel: Channel) {
 	currentChannel = channel;
 
 	try {
-		localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+		localStream = await navigator.mediaDevices.getUserMedia({
+			audio: {
+				noiseSuppression: true,
+				echoCancellation: true,
+				autoGainControl: true,
+				sampleRate: 48000,
+				channelCount: 1
+			},
+			video: false
+		});
 	} catch (err: any) {
 		error = 'Microphone access denied. Please allow microphone access and try again.';
 		connecting = false;
