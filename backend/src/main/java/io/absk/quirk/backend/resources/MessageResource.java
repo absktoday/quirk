@@ -70,8 +70,29 @@ public class MessageResource {
     @GET
     public Response getMessages(@PathParam("channelId") UUID channelId,
                                 @QueryParam("before") UUID beforeId,
-                                @QueryParam("limit") @DefaultValue("50") int limit) {
+                                @QueryParam("limit") @DefaultValue("50") int limit,
+                                @Context ContainerRequestContext ctx) {
         if (limit > 100) limit = 100;
+
+        UUID userId = (UUID) ctx.getProperty("userId");
+        Channel channel = em.find(Channel.class, channelId);
+        
+        if (channel == null) {
+             return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        // Security check
+        if (channel.getType() == Channel.ChannelType.DM) {
+             if (channel.getMembers() == null || channel.getMembers().stream().noneMatch(u -> u.getId().equals(userId))) {
+                  return Response.status(Response.Status.FORBIDDEN).build();
+             }
+        } else {
+             if (!isMember(channel.getServer().getId(), userId)) {
+                 return Response.status(Response.Status.FORBIDDEN)
+                         .entity("{\"error\":\"You are not a member of this server\"}")
+                         .build();
+             }
+        }
 
         List<MessageDTO> messages;
         if (beforeId != null) {
@@ -127,6 +148,19 @@ public class MessageResource {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
 
+        // Security Check
+        if (channel.getType() == Channel.ChannelType.DM) {
+             if (channel.getMembers() == null || channel.getMembers().stream().noneMatch(u -> u.getId().equals(userId))) {
+                  return Response.status(Response.Status.FORBIDDEN).build();
+             }
+        } else {
+             if (!isMember(channel.getServer().getId(), userId)) {
+                 return Response.status(Response.Status.FORBIDDEN)
+                         .entity("{\"error\":\"You are not a member of this server\"}")
+                         .build();
+             }
+        }
+
         User user = em.find(User.class, userId);
 
         Message message = new Message();
@@ -139,5 +173,18 @@ public class MessageResource {
         return Response.status(Response.Status.CREATED)
                 .entity(MessageDTO.from(message))
                 .build();
+    }
+
+    private boolean isMember(UUID serverId, UUID userId) {
+        try {
+            return em.createQuery(
+                    "SELECT sm FROM ServerMember sm WHERE sm.server.id = :serverId AND sm.user.id = :userId",
+                    io.absk.quirk.backend.entities.ServerMember.class)
+                    .setParameter("serverId", serverId)
+                    .setParameter("userId", userId)
+                    .getSingleResult() != null;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

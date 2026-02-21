@@ -43,7 +43,7 @@ public class ChannelResource {
         public static ChannelDTO from(Channel c) {
             ChannelDTO dto = new ChannelDTO();
             dto.id = c.getId().toString();
-            dto.serverId = c.getServer().getId().toString();
+            dto.serverId = c.getServer() != null ? c.getServer().getId().toString() : null;
             dto.name = c.getName();
             dto.type = c.getType().name();
             dto.position = c.getPosition();

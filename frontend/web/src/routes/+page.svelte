@@ -5,6 +5,8 @@
 	import VoiceView from '$lib/components/VoiceView.svelte';
 	import VoiceConnectionBar from '$lib/components/VoiceConnectionBar.svelte';
 	import UserBar from '$lib/components/UserBar.svelte';
+	import FriendsView from '$lib/components/FriendsView.svelte';
+	import DMSidebar from '$lib/components/DMSidebar.svelte';
 	import * as api from '$lib/api';
 	import type { ServerListItem, Server, Channel } from '$lib/types';
 	import { onMount } from 'svelte';
@@ -14,6 +16,7 @@
 	let selectedServerId = $state<string | null>(null);
 	let selectedServer = $state<Server | null>(null);
 	let channels = $state<Channel[]>([]);
+	let dms = $state<Channel[]>([]);
 	let selectedChannel = $state<Channel | null>(null);
 	let loadingServers = $state(true);
 
@@ -25,24 +28,37 @@
 		console.log('Loading servers...');
 		loadingServers = true;
 		try {
-			servers = await api.getMyServers();
+			const [loadedServers, loadedDMs] = await Promise.all([api.getMyServers(), api.getDMs()]);
+			servers = loadedServers;
+			dms = loadedDMs;
 			console.log('Servers loaded:', servers.length);
 			if (servers.length > 0 && !selectedServerId) {
 				await selectServer(servers[0].id);
 			}
 		} catch (err) {
-			console.error('Failed to load servers:', err);
+			console.error('Failed to load servers/DMs:', err);
 		} finally {
 			loadingServers = false;
 			console.log('loadingServers set to false');
 		}
 	}
 
-	async function selectServer(serverId: string) {
+	async function selectServer(serverId: string | null) {
 		console.log('Selecting server:', serverId);
 		selectedServerId = serverId;
 		selectedChannel = null;
 		selectedServer = null;
+
+		if (serverId === null) {
+			// Home/DMs selected
+			try {
+				dms = await api.getDMs();
+			} catch (err) {
+				console.error('Failed to load DMs:', err);
+			}
+			return;
+		}
+
 		try {
 			const [serverData, serverChannels] = await Promise.all([
 				api.getServer(serverId),
@@ -71,6 +87,14 @@
 
 	function selectChannel(channel: Channel) {
 		selectedChannel = channel;
+	}
+
+	function handleStartDM(dmChannel: Channel) {
+		// Ensure it's in our DM list
+		if (!dms.find((d) => d.id === dmChannel.id)) {
+			dms = [dmChannel, ...dms];
+		}
+		selectedChannel = dmChannel;
 	}
 
 	async function handleServerCreated() {
@@ -113,15 +137,36 @@
 			<VoiceConnectionBar />
 			<UserBar />
 		</div>
+	{:else if selectedServerId === null && !loadingServers}
+		<div
+			class="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground"
+		>
+			<DMSidebar {dms} {selectedChannel} onSelectChannel={selectChannel} />
+			<VoiceConnectionBar />
+			<UserBar />
+		</div>
 	{/if}
 
 	<!-- Main content -->
 	<div class="flex min-w-0 flex-1 flex-col">
-		{#if selectedChannel}
-			{#if selectedChannel.type === 'TEXT'}
+		{#if selectedServer}
+			{#if selectedChannel}
+				{#if selectedChannel.type === 'TEXT'}
+					<ChatView channel={selectedChannel} />
+				{:else}
+					<VoiceView channel={selectedChannel} />
+				{/if}
+			{:else}
+				<div class="flex flex-1 items-center justify-center text-muted-foreground">
+					Select a channel to start chatting
+				</div>
+			{/if}
+		{:else if !loadingServers}
+			<!-- Home / DMs View -->
+			{#if selectedChannel && selectedChannel.type === 'DM'}
 				<ChatView channel={selectedChannel} />
 			{:else}
-				<VoiceView channel={selectedChannel} />
+				<FriendsView onStartDM={handleStartDM} />
 			{/if}
 		{:else if loadingServers}
 			<div class="flex flex-1 items-center justify-center">
@@ -137,10 +182,6 @@
 					Create your first server or join one with an invite code using the buttons on the left
 					sidebar.
 				</p>
-			</div>
-		{:else}
-			<div class="flex flex-1 items-center justify-center text-muted-foreground">
-				Select a channel to start chatting
 			</div>
 		{/if}
 	</div>

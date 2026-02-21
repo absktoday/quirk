@@ -30,11 +30,24 @@ export interface ServerListItem {
 
 export interface Channel {
 	id: string;
-	serverId: string;
+	serverId: string | null;
 	name: string;
-	type: 'TEXT' | 'VOICE';
+	type: 'TEXT' | 'VOICE' | 'DM';
 	position: number;
 	createdAt: string;
+	members?: User[]; // For DMs
+}
+
+export interface Friendship {
+	id: string;
+	status: 'PENDING' | 'ACCEPTED' | 'BLOCKED';
+	requesterId: string;
+	addresseeId: string;
+	userId: string;
+	username: string;
+	displayName: string;
+	avatarUrl: string | null;
+	userStatus: string;
 }
 
 export interface MessageAuthor {

@@ -9,6 +9,7 @@
         <class>io.absk.quirk.backend.entities.ServerMember</class>
         <class>io.absk.quirk.backend.entities.User</class>
         <class>io.absk.quirk.backend.entities.UserCredential</class>
+        <class>io.absk.quirk.backend.entities.Friendship</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
             <!-- EclipseLink-specific (Payara's default JPA provider) -->

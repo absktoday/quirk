@@ -74,19 +74,39 @@
 
 <div class="flex h-full w-[72px] shrink-0 flex-col items-center gap-2 bg-background py-3">
 	<Tooltip.Provider>
-		<!-- Home / DM button -->
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} variant="secondary" size="icon" class="group h-12 w-12">
-						<MessageSquare />
-					</Button>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content side="right"><p>Home</p></Tooltip.Content>
-		</Tooltip.Root>
+		<div class="group relative flex w-full items-center justify-center">
+			<!-- Selection indicator for Home -->
+			{#if selectedServerId === null}
+				<div
+					class="absolute top-1 -left-0.5 h-10 w-1 rounded-r-full bg-primary transition-all"
+				></div>
+			{:else}
+				<div
+					class="absolute top-3 -left-0.5 h-5 w-1 scale-0 rounded-r-full bg-foreground transition-all group-hover:scale-100"
+				></div>
+			{/if}
+			<!-- Home / DM button -->
+			<Tooltip.Root>
+				<Tooltip.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant={selectedServerId === null ? 'default' : 'secondary'}
+							size="icon"
+							class="group h-12 w-12 transition-all duration-200 {selectedServerId === null
+								? ' bg-primary'
+								: ' '}"
+							onclick={() => onSelectServer(null as unknown as string)}
+						>
+							<MessageSquare />
+						</Button>
+					{/snippet}
+				</Tooltip.Trigger>
+				<Tooltip.Content side="right"><p>Direct Messages</p></Tooltip.Content>
+			</Tooltip.Root>
+		</div>
 
-		<div class="mx-4 my-0.5 h-px w-8 bg-border"></div>
+		<div class="mx-4 my-2 h-px w-8 bg-border"></div>
 
 		<!-- Server list -->
 		<ScrollArea class="w-full flex-1">

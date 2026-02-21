@@ -94,6 +94,13 @@ public class ChatEndpoint {
                     Channel channel = em.find(Channel.class, UUID.fromString(channelId));
                     User author = em.find(User.class, UUID.fromString(userId));
                     if (channel == null || author == null) return;
+                    
+                    // Auth Check: if DM, ensure author is a member
+                    if (channel.getType() == Channel.ChannelType.DM) {
+                         if (channel.getMembers() == null || channel.getMembers().stream().noneMatch(u -> u.getId().equals(author.getId()))) {
+                             return; // Not a member of this DM
+                         }
+                    }
 
                     Message msg = new Message();
                     msg.setChannel(channel);

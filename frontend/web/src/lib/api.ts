@@ -216,6 +216,59 @@ export async function sendMessage(channelId: string, content: string): Promise<M
 	return handleResponse<Message>(res);
 }
 
+// --- Friends ---
+
+export async function getFriends(): Promise<import('./types').Friendship[]> {
+	const res = await fetchWithTimeout(`${API_BASE}/friends`, { headers: authHeaders() });
+	return handleResponse<import('./types').Friendship[]>(res);
+}
+
+export async function sendFriendRequest(username: string): Promise<import('./types').Friendship> {
+	const res = await fetchWithTimeout(`${API_BASE}/friends/request`, {
+		method: 'POST',
+		headers: authHeaders(),
+		body: JSON.stringify({ username })
+	});
+	return handleResponse<import('./types').Friendship>(res);
+}
+
+export async function acceptFriendRequest(
+	friendshipId: string
+): Promise<import('./types').Friendship> {
+	const res = await fetchWithTimeout(`${API_BASE}/friends/${friendshipId}/accept`, {
+		method: 'PUT',
+		headers: authHeaders()
+	});
+	return handleResponse<import('./types').Friendship>(res);
+}
+
+export async function removeFriend(friendshipId: string): Promise<void> {
+	const res = await fetchWithTimeout(`${API_BASE}/friends/${friendshipId}`, {
+		method: 'DELETE',
+		headers: authHeaders()
+	});
+	if (res.status !== 204 && !res.ok) {
+		const body = await res.json().catch(() => ({ error: 'Request failed' }));
+		throw new Error(body.error || `HTTP ${res.status}`);
+	}
+}
+
+// --- Direct Messages ---
+
+export async function getDMs(): Promise<Channel[]> {
+	const res = await fetchWithTimeout(`${API_BASE}/dms`, { headers: authHeaders() });
+	return handleResponse<Channel[]>(res);
+}
+
+export async function createDM(recipientId: string): Promise<Channel> {
+	const res = await fetchWithTimeout(`${API_BASE}/dms`, {
+		method: 'POST',
+		headers: authHeaders(),
+		body: JSON.stringify({ recipientId })
+	});
+	return handleResponse<Channel>(res);
+}
+
 // --- WebSocket ---
 
 export function connectChat(channelId: string): WebSocket | null {
